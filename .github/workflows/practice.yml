@@ -8,7 +8,7 @@ on:
       project:
         description: what to practice
         type: choice
-        options: [drone, drone-fixed, drone-auto]
+        options: [drone, drone-fixed, drone-auto, drone-auto-fixed]
 permissions:
   contents: read
 defaults:
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make
-      - if: inputs.project == 'drone-fixed'
+      - if: endsWith(inputs.project, '-fixed')
         run: projects/drone-fixed/build.sh
       - name: install virtax
         run: setup/runner.sh

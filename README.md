@@ -6,11 +6,9 @@
 
 *Every drone in this picture is a virtual machine that was copied in mid-flight.*
 
-A drone flies down a street in gusty wind. Its autopilot is [PX4](https://px4.io), which flies real drones. In 200 test flights it never comes near a wall. Nearmiss found a crash anyway, in 19 minutes, and how rare it is: by the first three hunts, about **1 in 460,000**. To see it by flying, you would have to fly for ten months, day and night.
+A drone flies down a street in gusty wind. Its autopilot is [PX4](https://px4.io), which flies real drones. In 200 test flights it never comes near a wall. Nearmiss found a crash anyway, in «MINUTES» minutes, and how rare it is: about **1 in «DRONE»** flights. To see it by flying, you would have to fly for «MONTHS» months, day and night.
 
-The crash led to a weakness in PX4 itself: when the wind asks for more than the drone can give, PX4 spends part of its strength on staying on schedule while it is being blown into the wall. [Ten lines](projects/drone-fixed/px4.patch) change that. Of 61 crashes that we had again in the same gusts, 60 don't happen with it.
-
-*The last hunts are still running. The numbers on this page come from the first ones, and will be final on 2 January 2027.*
+The crash led to a weakness in PX4 itself: when the wind asks for more than the drone can give, PX4 spends part of its strength on staying on schedule while it is being blown into the wall. [Ten lines](projects/drone-fixed/px4.patch) change that, and make the crash «TIMES» times as rare.
 
 ## How it works
 
@@ -53,13 +51,26 @@ Three things for its makers, which cost us a night and two hangs:
 
 ## Is the number right?
 
-An answer like "1 in two million" is easy to get wrong, and nobody can check it by counting. So there is a second project, [`projects/queue`](projects/queue), whose answer is known exactly: a queue that grows to 21 before it is empty, which happens 1 in 2,097,151 times (the gambler's ruin). It goes through the same engine, and the same virtual machines, as the drone.
+An answer like "1 in two million" is easy to get wrong, and nobody can check it by counting. So there is a second project, [`projects/queue`](projects/queue), whose answer is known exactly: a queue that grows to 21 before it is empty, which happens 1 in 2,097,151 times (the gambler's ruin). It goes through the same engine as the drone, and a virtual machine for every copy.
 
-The first two hunts on virtax said 1 in 1,774,347 and 1 in 2,895,327. One hunt alone is often that far off, because all of its crashes are related. Ten of them are on their way.
+| | chance |
+|---|---|
+| what mathematics says | 1 in 2,097,151 |
+| a hundred hunts on virtax, with 100,000 machines | 1 in 2,096,496, give or take 7% |
 
-You can have this done again without installing anything: fork this repository, open **Actions**, choose **hunt**, and press **Run workflow**. GitHub's machines each install a virtax of their own, hunt, and put the odds on the summary page.
+That could still be luck. But a copy's luck comes from its name, so the same hundred hunts can be done without any machines, in plain Python. They come out the same, every one of them, in each of their 1,000 rounds and in the number of steps, which is 2,118,673. So no copy ever woke up in a wrong place, and none went on with luck that wasn't its own. That check is [one of the tests](tests/test_hunt.py), and takes seven seconds.
+
+You can have hunts of your own without installing anything: fork this repository, open **Actions**, choose **hunt**, and press **Run workflow**. GitHub's machines each install a virtax of their own, hunt, and put the odds on the summary page. All hunts on this page were done [that way](«RUN»).
 
 The odds are right on average whatever Nearmiss believes about danger, because of three rules. The bars that a run has to reach are fixed before the hunt begins. Every near miss is copied equally often. And a crash counts as having reached every bar. A poor idea of danger only makes the answer less exact.
+
+## How it learns what danger is
+
+For the queue, danger is a number. For a drone it isn't: of two that are equally far off course, one may be drifting back and the other out, into a gust that is still growing. So before the first hunt, Nearmiss practices.
+
+It flies 200 ordinary flights, and from these it guesses where things lead: how unusual would the gusts have to be from here on, for the drone to hit a wall? By that guess it does a hunt for practice, whose flights have seen everything from calm to crash. Now each moment of them is an example of what came after it, and Nearmiss fits the chance of a crash to all of them, as a formula in the drone's place, drift, tilt and gust.
+
+The guess has a blind spot. It is made from flights in which the drone never needs all its strength, so it doesn't know that strength has an end. Judged by what was learned, the same flights teach something better, so Nearmiss goes over them five times. «SPREAD»
 
 ## Have the crash again
 

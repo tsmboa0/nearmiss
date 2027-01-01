@@ -1,0 +1,7 @@
+# PX4 flies by itself, as in ../drone-auto, and it has the fix of ../drone-fixed.
+
+like = "../drone-auto"
+name = "drone-auto-fixed"
+
+[files]
+"/opt/px4/bin/px4" = "px4-fixed"        # built by ../drone-fixed/build.sh

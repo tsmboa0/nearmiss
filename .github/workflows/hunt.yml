@@ -9,7 +9,7 @@ on:
       project:
         description: what to hunt (queue is the one whose true odds are known)
         type: choice
-        options: [queue, drone, drone-fixed, drone-auto]
+        options: [queue, drone, drone-fixed, drone-auto, drone-auto-fixed]
       hunts:
         description: how many hunts
         default: '10'
@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make
-      - if: inputs.project == 'drone-fixed'
+      - if: endsWith(inputs.project, '-fixed')
         run: projects/drone-fixed/build.sh
       - run: tar czf build.tgz build                    # an artifact by itself forgets which files are programs
       - uses: actions/upload-artifact@v7
