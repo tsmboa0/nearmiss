@@ -1,0 +1,18 @@
+[project]
+name = "nearmiss"
+version = "0.1.0"
+description = "Finds the failure that happens once in a million runs, says how often it happens, and lets you replay it."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = ["numpy", "virtax>=0.1.29"]
+
+[project.scripts]
+nearmiss = "nearmiss.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["nearmiss"]
