@@ -73,6 +73,7 @@ def do_practice(args, project, store):
     if isinstance(project.danger, str):
         raise SystemExit(f'nothing to practice: {project.name} says itself how close it is to a failure')
     world, name = VirtaxWorld(project, 'practice', flying=args.flying), f'{project.name}-ordinary'
+    begin = project.begin()
     try:
         world.clean(snapshots=False)
         if store.note(name, 'result'):              # an earlier practice is over, and its start is gone
@@ -86,10 +87,10 @@ def do_practice(args, project, store):
                       f'The limit is {limit:g}')
 
         def tell(hunt_, round_, bar, failed, copies):
-            what = '' if bar is None else f'luck left {-bar:.2f}' if hunt_.endswith('first') else f'risk {one_in(math.exp(bar))}'
+            what = '' if bar is None else f'luck left {-bar:.2f}' if hunt_.endswith('first') and not begin else f'risk {one_in(math.exp(bar))}'
             say(args, f'{hunt_}  round {round_:2}  {what:>18}  {failed:3} of {copies} failed')
         score, bars = prepare(world, store, f'{project.name}-practice', start, runs, args.copies, project.danger, project.failure,
-                              project.mirror, args.at_once, tell)
+                              project.mirror, begin, args.at_once, tell)
     except BaseException:
         world.clean(snapshots=False)
         raise

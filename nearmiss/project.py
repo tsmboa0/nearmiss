@@ -66,6 +66,15 @@ class Project:
             raise SystemExit(f'{self.name} has changed since it practiced: run nearmiss practice {self.folder} again')
         return said['score'], said['bars']
 
+    def begin(self):
+        """The score to begin a practice with: what the project that this one is like has learned, if there is one."""
+        for folder in self.folders[1:]:
+            if (folder / 'learned.json').exists():
+                said = json.loads((folder / 'learned.json').read_text())
+                if [said['for'][key] for key in ('failure', 'danger')] == [self.failure, self.danger]:
+                    return said['score']
+        return None
+
     def learn(self, score, bars):
         """Keeps what a practice hunt has found out. From here on it is fixed."""
         sums = ',\n    '.join(map(json.dumps, score))

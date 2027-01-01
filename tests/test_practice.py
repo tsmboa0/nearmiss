@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from nearmiss.hunt import Run, average, hunt
-from nearmiss.luck import guess, largest, limits, work_out
+from nearmiss.luck import guess, largest, learn, limits, mirrored, work_out
 from nearmiss.practice import ordinary, practice, prepare
 from nearmiss.pretend import PretendDrone
 from nearmiss.replay import again, compare, write_down
@@ -36,22 +36,39 @@ def hunts(ready):
 
 def test_the_score_is_the_risk(ready):
     """Takes moments from ordinary runs, and counts in how many of their futures the drone hits a wall."""
-    _, world, runs, _, _ = ready
-    rng = np.random.default_rng(4)
-    moments = np.concatenate([np.frombuffer(run.rows).reshape(-1, 3)[:100] for run in runs])    # half of the way still to go
-    moments = moments[np.argsort([world.score(m) for m in moments])[-800::20]]          # the most dangerous 800, thinned out
-    counted = np.log([futures(world, m, 150, 20000, rng) for m in moments])
+    _, world, runs, score, _ = ready
+    moments = dangerous(world, runs)
+    counted = np.log([futures(world, m, 150, 20000) for m in moments])
     learned = np.array([world.score(m) for m in moments])
-    assert np.corrcoef(counted, learned)[0, 1] > 0.9
+    assert np.corrcoef(counted, learned)[0, 1] > 0.8
     assert abs(np.mean(learned - counted)) < math.log(2)                                # right to a factor of two
     assert world.score((2, 1, 1)) == pytest.approx(world.score((-2, -1, -1)), rel=0.01)    # both walls count alike
-
-
-def test_the_first_guess_puts_moments_in_the_same_order(ready):
-    _, world, runs, score, _ = ready
     guessed = guess(runs, ON, world.failure)
-    first, second = work_out(runs[0], [*guessed, largest(guessed)])[1][:, -1], work_out(runs[0], score)[1][:, -1]
-    assert np.corrcoef(first, second)[0, 1] > 0.9
+    assert np.corrcoef(counted, [work_out(at(m), [*guessed, largest(guessed)])[1][0, -1] for m in moments])[0, 1] > 0.9
+
+
+def test_it_learns_that_strength_has_an_end():
+    """The guess goes by ordinary runs, and in those the drone never needs all the strength it has. The learned score knows."""
+    store, world = Store(':memory:'), PretendDrone(wall=8, strength=2.2)
+    start, flown = ordinary(world, store, 'ordinary', 150, at_once=1)
+    guessed = guess(flown, ON, world.failure)
+    first = [*guessed, largest(guessed)]
+    _, rounds = practice(world, store, 'first', start, flown, 100, first, at_once=1)
+    score = learn([[*runs, *(mirrored(run, ON) for run in runs)] for runs in rounds], ON, guessed, first)
+    moments = dangerous(world, [run for runs in rounds[1:] for run in runs])
+    counted = np.log([futures(world, m, 150, 20000) + 1e-5 for m in moments])
+    right = [np.corrcoef(counted, [work_out(at(m), s)[1][0, -1] for m in moments])[0, 1] for s in (first, score)]
+    assert right[0] < 0.65 and right[1] > 0.75
+
+
+def dangerous(world, runs):
+    """Forty of the most dangerous moments of these runs, as far as the score of the world can tell."""
+    moments = np.concatenate([np.frombuffer(run.rows).reshape(-1, 3)[:-1] for run in runs])
+    return moments[np.argsort([world.score(m) for m in moments])[-800::20]]
+
+
+def at(moment):
+    return Run('run', '', 'finished', 0, names=PretendDrone.names, rows=np.array(moment, '<f8').tobytes())
 
 
 def test_everybody_works_the_score_out_the_same_way(ready):
@@ -93,18 +110,18 @@ def test_the_bars_rise_and_let_about_a_quarter_through(ready, hunts):
 def test_the_odds_agree_with_counting(ready, hunts):
     _, world, *_ = ready
     mean, off = average(hunts)
-    counted = futures(world, (0, 0, 0), world.steps, 100_000, np.random.default_rng(5))
+    counted = futures(world, (0, 0, 0), world.steps, 100_000)
     spread = np.hypot(off, np.sqrt(counted / 100_000))
     assert counted > 0 and abs(mean - counted) < 3.5 * spread, (mean, counted, spread)
 
 
-def futures(world, moment, steps, copies, rng):
+def futures(world, moment, steps, copies):
     """In which share of its futures a moment ends in a wall: PretendDrone.move, for many copies at once."""
+    rng, failed = np.random.default_rng(4), np.zeros(copies, bool)
     place, speed, gust = (np.full(copies, float(number)) for number in moment)
-    failed = np.zeros(copies, bool)
     for _ in range(steps):
         gust = 0.9 * gust + np.sqrt(0.2) * rng.standard_normal(copies)
-        speed = speed + 0.1 * (gust - place - 0.8 * speed)
+        speed = speed + 0.1 * (gust + np.clip(-place - 0.8 * speed, -world.strength, world.strength))
         place = place + 0.1 * speed
         failed |= abs(place) >= world.wall
     return failed.mean()

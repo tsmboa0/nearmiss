@@ -9,7 +9,7 @@ import random
 from concurrent.futures import ThreadPoolExecutor
 
 from .hunt import share
-from .luck import furthest, guess, largest, learn, mirrored
+from .luck import furthest, guess, largest, learn, limits, mirrored
 
 
 def ordinary(world, store, name, copies, at_once=16):
@@ -27,16 +27,16 @@ def ordinary(world, store, name, copies, at_once=16):
         pool.shutdown(cancel_futures=True)
 
 
-def prepare(world, store, name, start, flown, copies, on, failure, mirror=False, at_once=16, tell=lambda *_: None):
+def prepare(world, store, name, start, flown, copies, on, failure, mirror=False, begin=None, at_once=16, tell=lambda *_: None):
     """All that a hunt needs to know: the score to judge danger by, and the bars. FLOWN are ordinary runs from START, and MIRROR
-    says that a run with the sign of every number in ON turned round is just as likely."""
+    says that a run with the sign of every number in ON turned round is just as likely. BEGIN is the score of a project like this
+    one, to begin with in place of a guess."""
     def seen(runs):
         return [*runs, *(mirrored(run, on) for run in runs)] if mirror else runs
-    guessed = guess(seen(flown), on, failure)
-    first = [*guessed, largest(guessed)]
-    bars, rounds = practice(world, store, f'{name}-first', start, flown, copies, first, at_once=at_once, tell=tell)
-    learned = learn([seen(runs) for runs in rounds], bars, on, guessed, failure)
-    score = [*guessed, *learned, largest(learned)]
+    guessed = begin[:len(list(limits(failure)))] if begin else guess(seen(flown), on, failure)
+    first = begin or [*guessed, largest(guessed)]
+    _, rounds = practice(world, store, f'{name}-first', start, flown, copies, first, at_once=at_once, tell=tell)
+    score = learn([seen(runs) for runs in rounds], on, guessed, first)
     bars, _ = practice(world, store, f'{name}-second', start, flown, copies, score, at_once=at_once, tell=tell)
     return score, bars
 

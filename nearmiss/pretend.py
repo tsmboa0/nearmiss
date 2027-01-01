@@ -70,12 +70,12 @@ class PretendQueue(Pretend):
 
 
 class PretendDrone(Pretend):
-    """A weight on a spring, pushed about by gusts: a drone that holds its place, without the drone."""
+    """A weight on a spring, pushed about by gusts: a drone that holds its place, without the drone. It has only so much STRENGTH."""
     names, first = ('place', 'speed', 'gust'), (0.0, 0.0, 0.0)
 
-    def __init__(self, wall, steps=200):
+    def __init__(self, wall, strength=math.inf, steps=200):
         super().__init__()
-        self.wall, self.steps, self.sums = wall, steps, []
+        self.wall, self.strength, self.steps, self.sums = wall, strength, steps, []
         self.failure = f'place >= {wall} or place <= {-wall}'
 
     def judge(self, score):
@@ -85,7 +85,7 @@ class PretendDrone(Pretend):
     def move(self, state, lot):
         place, speed, gust = state
         gust = 0.9 * gust + math.sqrt(0.2) * lot.gauss(0, 1)
-        speed += 0.1 * (gust - place - 0.8 * speed)
+        speed += 0.1 * (gust + min(self.strength, max(-self.strength, -place - 0.8 * speed)))
         return place + 0.1 * speed, speed, gust
 
     def end(self, state, step):
