@@ -87,7 +87,10 @@ def do_practice(args, project, store):
             for old in name, f'{project.name}-practice-first', f'{project.name}-practice-second':
                 store.drop(old)
         start, runs = ordinary(world, store, name, args.ordinary, args.at_once)
-        say(args, f'{len(runs)} ordinary runs, {sum(run.end == "failed" for run in runs)} of them failed')
+        failed = sum(run.end == 'failed' for run in runs)
+        say(args, f'{len(runs)} ordinary runs, {failed} of them failed')
+        if failed > len(runs) / 10:
+            raise SystemExit(f'That is often enough to count: nearmiss hunt {project.folder} --plain')
         for number, side, limit in limits(project.failure):
             worst = sorted(max(side * table(run)[:, run.names.index(number)]) * side for run in runs)
             say(args, f'    {number} came to {statistics.median(worst):.2f} as a rule, and to {worst[-1 if side > 0 else 0]:.2f} at worst. '
