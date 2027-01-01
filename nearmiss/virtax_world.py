@@ -10,6 +10,7 @@ import time
 from base64 import b64decode
 from collections import defaultdict
 from contextlib import contextmanager
+from datetime import timedelta
 
 import virtax
 
@@ -25,7 +26,7 @@ class Broken(Exception):
 
 
 class VirtaxWorld:
-    def __init__(self, project, hunt, flying=8, patience=300):
+    def __init__(self, project, hunt, flying=8, patience=timedelta(minutes=5)):
         self.project, self.score, self.patience = project, [], patience
         self.label = {'nearmiss': project.name, 'hunt': hunt}
         self.client = virtax.Client()
@@ -98,12 +99,12 @@ class VirtaxWorld:
 
     def _snapshot(self, machine, name):
         with self._timed('snapshot'):
-            point, until = self.client.machine.capture(machine, name=name, labels=self.label), time.monotonic() + self.patience
-            while not point.ready and point.failed is None and time.monotonic() < until:
-                time.sleep(0.05)
-                point = self.client.point.get(point.id)
-        if not point.ready:                             # when its storage is full, virtax waits for room, for as long as it takes
-            why = point.failed or self.client.machine.get(machine).waiting
+            point = self.client.machine.capture(machine, name=name, labels=self.label)
+            try:
+                why = self.client.point.ready(point, timeout=self.patience).failed
+            except TimeoutError:                        # when its storage is full, virtax waits for room, for as long as it takes
+                why = self.client.machine.get(machine).waiting or 'it took too long'
+        if why:
             self.forget(point.id)
             raise Broken(f'no snapshot: {why}')
         return point.id
@@ -115,32 +116,27 @@ class VirtaxWorld:
             return self._start(start, name)
 
     def _start(self, start, name, **given):
-        """A new machine, once it runs. virtax would wait for one that never does, so after a minute we stop it."""
-        def give_up():
-            for machine in self.client.machine.list(name=name, labels=self.label):
-                self.client.machine.stop(machine, force=True)
-        late = threading.Timer(60, give_up)
-        late.start()
+        """A new machine, once it runs. One that doesn't after a minute never will."""
         try:
-            arrival = self.client.machine.create(start, name=name, labels=self.label, wait=True, **given)
-        finally:
-            late.cancel()
-        if isinstance(arrival, virtax.Arrived):
-            return arrival.machine
+            arrival = self.client.machine.create(start, name=name, labels=self.label, wait=True, timeout=timedelta(minutes=1), **given)
+            if isinstance(arrival, virtax.Arrived):
+                return arrival.machine
+        except TimeoutError as why:
+            arrival = why
         for machine in self.client.machine.list(name=name, labels=self.label):
             self._away(machine)
-        raise Broken(f'the machine did not start within a minute: {arrival}')
+        raise Broken(f'the machine did not start: {arrival}')
 
     def _ask(self, machine, order):
         """Gives the agent in the machine an order, over virtax's own line into it, and waits for its report.
 
         A machine that has only just been started has no agent yet, or is too busy starting its programs to answer. So to hear
         that it is ready we ask as often as it takes: the report stays there until the next order."""
-        begun, waits = time.monotonic(), order['do'] == 'wait'
+        begun, waits, patience = time.monotonic(), order['do'] == 'wait', self.patience.total_seconds()
         while True:
             try:
                 with self.client.inside.tunnel(machine, socket=CONTROL) as line:
-                    late = threading.Timer(min(60, self.patience) if waits else self.patience, line.close)
+                    late = threading.Timer(min(60, patience) if waits else patience, line.close)
                     late.start()
                     try:
                         line.send(virtax.Chunk(bytes=json.dumps(order).encode()))
@@ -149,7 +145,7 @@ class VirtaxWorld:
                         late.cancel()
             except (virtax.VirtaxError, json.JSONDecodeError) as why:
                 took = time.monotonic() - begun
-                if not waits or took > self.patience:
+                if not waits or took > patience:
                     raise Broken(f'no report after {took:.0f} s ({why})') from why
                 time.sleep(0.05)
 

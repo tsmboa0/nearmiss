@@ -6,7 +6,7 @@
 # It needs Ubuntu 26.04 on x86-64 with /dev/kvm, 8 GB of memory, 50 GB of free disk and sudo without a password. It adds a
 # kernel module, network rules and services to the system, so use a server that you can spare. GitHub's free machines will do.
 set -euo pipefail
-export VIRTAX_VERSION=${VIRTAX_VERSION:-0.1.29}         # what Nearmiss was tested with
+export VIRTAX_VERSION=${VIRTAX_VERSION:-0.1.30}         # what Nearmiss was tested with
 RELEASES=https://storage.googleapis.com/virtax-releases
 say(){ echo "[$(date +%H:%M:%S)] $*"; }
 
