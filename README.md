@@ -65,7 +65,7 @@ That could still be luck. But a copy's luck comes from its name, so the hundred 
 
 The odds are right on average whatever Nearmiss believes about danger, because of three rules. The bars that a run has to reach are fixed before the hunt begins. Every near miss is copied equally often. And a crash counts as having reached every bar. A poor idea of danger only makes the answer less exact. We had the drone's odds three times, each time with another idea of danger: 1 in 184,121 (100 hunts), 1 in 184,712 (20) and 1 in 183,529 (40).
 
-You can have hunts of your own without installing anything: fork this repository, open **Actions**, choose **hunt**, and press **Run workflow**. GitHub's machines each install a virtax of their own, hunt, and put the odds on the summary page. The hunts on this page were done that way, [these for the drone](https://github.com/tsmboa0/nearmiss/actions/runs/53140590482) and [these for the queue](https://github.com/tsmboa0/nearmiss/actions/runs/53130121289).
+You can have hunts of your own without installing anything: fork this repository, open **Actions** and switch them on, choose **hunt**, and press **Run workflow**. GitHub's machines each install a virtax of their own, hunt, and put the odds on the summary page. The hunts on this page were done that way, [these for the drone](https://github.com/tsmboa0/nearmiss/actions/runs/53140590482) and [these for the queue](https://github.com/tsmboa0/nearmiss/actions/runs/53130121289).
 
 ## How it learns what danger is
 
