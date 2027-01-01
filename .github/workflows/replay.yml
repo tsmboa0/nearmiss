@@ -7,7 +7,7 @@ on:
     inputs:
       crash:
         description: a file in projects/drone/crashes, without the .json
-        default: drone-1-r10-c033
+        default: drone-59-r10-c001
 permissions:
   contents: read
 defaults:
