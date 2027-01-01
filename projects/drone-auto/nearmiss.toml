@@ -1,0 +1,11 @@
+# The same drone, in the same street, in the same gusts. But nobody steers it: PX4 is told once to go 400 metres up the street. The
+# path, the schedule and the speed are its own, as in every flight that somebody plans on a map and leaves to PX4.
+
+like = "../drone"
+name = "drone-auto"
+
+[files]
+"/nearmiss/navigator" = "dispatcher"
+
+[env]
+PX4_PARAM_MIS_TAKEOFF_ALT = "15"   # metres
