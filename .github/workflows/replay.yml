@@ -1,0 +1,35 @@
+# Has one of our crashes again on a computer of GitHub's, in a fresh virtual machine, from nothing but a list of names. Then it
+# gives the same luck to the drone whose PX4 has the fix.
+name: replay
+run-name: ${{ inputs.crash }} again
+on:
+  workflow_dispatch:
+    inputs:
+      crash:
+        description: a file in projects/drone/crashes, without the .json
+        default: drone-1-r10-c033
+permissions:
+  contents: read
+defaults:
+  run: { shell: bash }              # which also fails when something fails in front of a pipe
+env:
+  CRASH: projects/drone/crashes/${{ inputs.crash }}.json
+
+jobs:
+  replay:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: make
+      - run: projects/drone-fixed/build.sh
+      - name: install virtax
+        run: setup/runner.sh
+      - name: with PX4 as it is
+        run: |
+          . ~/virtax/env.sh
+          (echo '```'; python -u -m nearmiss replay projects/drone "$CRASH"; echo '```') | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: with the fix
+        run: |
+          . ~/virtax/env.sh
+          (echo '```'; python -u -m nearmiss replay projects/drone-fixed "$CRASH"; echo '```') | tee -a "$GITHUB_STEP_SUMMARY"

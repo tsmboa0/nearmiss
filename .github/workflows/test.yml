@@ -1,0 +1,21 @@
+# The tests that need no virtual machines: the sums, against problems whose answers are known, and the agent.
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+defaults:
+  run: { shell: bash }              # which also fails when something fails in front of a pipe
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod, cache: false }
+      - run: python3 -m venv ~/venv && ~/venv/bin/pip install -q -e . pytest
+      - run: PATH=~/venv/bin:$PATH make all test
+      # Our own hunts, which can only be found if this build is the same as the one they were done with, to the last byte
+      - run: |
+          found=$(~/venv/bin/nearmiss show projects/drone --runs results)
+          echo "$found"
+          [[ $found == *'1 in 1,423,832   10 rounds'* ]]

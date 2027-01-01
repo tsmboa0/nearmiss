@@ -1,0 +1,87 @@
+# Hunts on GitHub's own machines, up to twenty at a time. Nothing to install: fork this repository, open "Actions", choose
+# "hunt" and press "Run workflow". Every machine installs a virtax of its own and does one hunt. What they found together is on
+# the summary page of the run.
+name: hunt
+run-name: ${{ inputs.hunts }} hunts of ${{ inputs.project }}
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: what to hunt (queue is the one whose true odds are known)
+        type: choice
+        options: [queue, drone, drone-fixed, drone-auto]
+      hunts:
+        description: how many hunts
+        default: '10'
+      first:
+        description: the number of the first one (the number decides its luck)
+        default: '1'
+      copies:
+        description: how many copies in each round
+        default: '100'
+permissions:
+  contents: read
+defaults:
+  run: { shell: bash }              # which also fails when something fails in front of a pipe
+env:
+  PROJECT: projects/${{ inputs.project }}
+  HUNTS: ${{ inputs.hunts }}
+  FIRST: ${{ inputs.first }}
+  COPIES: ${{ inputs.copies }}
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    outputs:
+      numbers: ${{ steps.count.outputs.numbers }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: make
+      - if: inputs.project == 'drone-fixed'
+        run: projects/drone-fixed/build.sh
+      - run: tar czf build.tgz build                    # an artifact by itself forgets which files are programs
+      - uses: actions/upload-artifact@v7
+        with: { name: build, path: build.tgz }
+      - id: count
+        run: echo "numbers=[$(seq -s, "$FIRST" $((FIRST + HUNTS - 1)))]" >> "$GITHUB_OUTPUT"
+
+  hunt:
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.build.outputs.numbers) }}
+    env:
+      NUMBER: ${{ matrix.number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: build }
+      - run: tar xzf build.tgz
+      - name: install virtax
+        run: setup/runner.sh
+      - name: hunt
+        run: |
+          . ~/virtax/env.sh
+          python -u -m nearmiss hunt "$PROJECT" --first "$NUMBER" --hunts 1 --copies "$COPIES" --flying 4 --at-once 8
+      - uses: actions/upload-artifact@v7
+        with: { name: 'hunt-${{ matrix.number }}', path: runs/*.db }
+
+  odds:
+    needs: hunt
+    if: always()
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: build }
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'hunt-*', path: runs }
+      - run: |
+          tar xzf build.tgz
+          python3 -m venv ~/venv && ~/venv/bin/pip install -q numpy
+          (echo '```'; ~/venv/bin/python -m nearmiss show "$PROJECT"; echo '```') | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: all, path: runs/*.db }
