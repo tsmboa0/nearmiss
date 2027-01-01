@@ -2,9 +2,9 @@
 
 **Finds the failure that happens once in a million runs, says how often it happens, and lets you have it again.**
 
-![A drone close to a wall, and 24 numbered copies of it in mid-air](docs/copies.jpg)
+![A drone drifts towards a wall, time stops, and 24 numbered copies of it appear in mid-air. They fly on, and the one closest to the wall is copied again](docs/copies.webp)
 
-*The drone is in trouble, so time stops. Every numbered copy is a virtual machine of its own, in the middle of the same flight, and each of them goes on in other wind.*
+*The drone is in trouble, so time stops. Every numbered copy is a virtual machine of its own, in the middle of the same flight, and each of them goes on in other wind. The ones that come closest to the wall are copied again.*
 
 A drone flies down a street in gusty wind. Its autopilot is [PX4](https://px4.io), which flies real drones. In 200 test flights it never comes near a wall. Nearmiss found a crash anyway, in 14 minutes on one server, and how rare it is: **1 in 184,000** flights. To see it by flying, you would have to fly for four months, day and night.
 
