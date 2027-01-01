@@ -1,5 +1,7 @@
 # The same drone, in the same street, in the same gusts. The one thing that is different is PX4: it has the fix in px4.patch.
 # When it cannot do everything at once, it stays on its path first, and on time second.
+#
+# It is hunted with the same bars too: learned.json is the one of ../drone. So the two can be compared round by round.
 
 like = "../drone"
 name = "drone-fixed"
