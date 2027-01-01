@@ -1,0 +1,16 @@
+# A server handles requests twice as fast as they arrive. One is waiting. How often does the queue grow to 21 before it is empty?
+# Mathematics knows the answer exactly, so this project tests Nearmiss itself.
+
+name     = "queue"
+image    = "docker.io/library/busybox:1.37"
+memory   = "128M"                           # less than this and Linux does not start
+files    = { "/nearmiss/queue" = "queue" }  # what to put into the machine, and what it is called in build/
+start    = ["/nearmiss/queue"]
+dice     = 1                                # random numbers for every step
+
+failure  = "waiting >= 21"
+finished = "waiting <= 0"
+danger   = "waiting"                        # the higher this number, the closer to a failure
+bars     = [3, 5, 7, 9, 11, 13, 15, 17, 19]
+
+exact    = "1 in 2097151"                   # (2 - 1) / (2^21 - 1), the gambler's ruin
