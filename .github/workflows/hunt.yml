@@ -1,4 +1,4 @@
-# Hunts on GitHub's own machines, up to twenty at a time. Nothing to install: fork this repository, open "Actions", choose
+# Hunts on GitHub's own machines, up to 18 at a time. Nothing to install: fork this repository, open "Actions", choose
 # "hunt" and press "Run workflow". Every machine installs a virtax of its own and does a few hunts. What they found together is
 # on the summary page of the run.
 name: hunt
@@ -59,6 +59,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
+      max-parallel: 18            # of the twenty that GitHub gives, so that something else can run beside it
       matrix:
         number: ${{ fromJSON(needs.build.outputs.numbers) }}
     env:

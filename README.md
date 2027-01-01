@@ -120,6 +120,10 @@ PX4 shrinks the whole push in proportion ([`PositionControl::_accelerationContro
 
 The fix gives the push across the path first, and what is left goes to the speed. PX4 already has a function for this, `ControlMath::constrainXY`, which it uses for speeds. ArduPilot, the other big autopilot, [does the same](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Math/control.cpp) for pushes. With the fix, the drone falls behind in such a gust, and catches up when it is over.
 
+![The crash of the drone seen from above, and its flight in the same gusts with the fix](docs/fix.svg)
+
+*The crash from before, and the same gusts with the fix. After 19 seconds the drone without it is 11 metres further on, and at the wall.*
+
 | | PX4 1.18.0 | with the fix |
 |---|---|---|
 | a program steers the drone: chance of a crash (100 hunts each) | **1 in 184,121**, give or take 10% | **1 in «FIXED»**, give or take «FIXEDOFF»% |
