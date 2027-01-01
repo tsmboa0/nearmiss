@@ -1,0 +1,12 @@
+#!/bin/sh
+# Takes the place of PX4's own file. Its simulator normally opens five radio links; we need two.
+
+# For the software that steers: where the drone believes it is.
+mavlink start -x -u 14580 -o 14540 -r 4000000 -m custom
+mavlink stream -r 25 -s LOCAL_POSITION_NED -u 14580
+
+# For the street: where the drone really is.
+mavlink start -x -u 19450 -o 19410 -r 4000000 -m custom
+mavlink stream -r 10 -s HIL_STATE_QUATERNION -u 19450
+
+: > /run/nearmiss/started     # start.sh waits for this

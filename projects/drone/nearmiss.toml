@@ -1,0 +1,33 @@
+# A drone flies 300 metres down a street, 15 metres up, in gusts from the side. How often does a gust push it into a wall?
+# The autopilot is PX4, which flies real drones, with the simulator that comes with it. Both are unchanged.
+
+name     = "drone"
+image    = "docker.io/px4io/px4-sitl:v1.18.0"
+memory   = "256M"
+start    = ["/nearmiss/start.sh"]
+dice     = 2
+rand     = true        # PX4 draws the noise of its simulated sensors from rand()
+last     = "sih"       # PX4's thread that moves the world: it goes last, so that it never outruns the autopilot
+
+failure  = "east >= 9.65 or east <= -9.65"      # the walls are 10 metres from the middle; its propellers reach 0.35 metres
+finished = "along >= 300"
+danger   = ["east", "drift", "gust", "lean"]     # judge the danger by where it is, how fast it drifts, the wind, and its tilt
+mirror   = true                                  # left and right are the same: a flight with all four turned round is as likely
+rescue   = "MPC_TILTMAX_AIR=60"                  # what could save a flight: let the drone lean 60 degrees, and not only 45
+
+[files]
+"/nearmiss/start.sh" = "start.sh"
+"/nearmiss/navigator" = "navigator"
+"/nearmiss/street" = "street"
+"/opt/px4/etc/init.d-posix/px4-rc.mavlink" = "px4-rc.mavlink"
+
+[env]
+GUSTS = "2.5"                      # their spread, in metres a second
+PX4_SIM_SPEED_FACTOR = "1000"      # as fast as it can
+PX4_PARAM_COM_RCL_EXCEPT = "4"     # there is no remote control,
+PX4_PARAM_NAV_RCL_ACT = "0"        # and that is fine
+PX4_PARAM_NAV_DLL_ACT = "0"        # nor a ground station
+PX4_PARAM_COM_DISARM_PRFLT = "-1"  # keep the motors ready until it takes off
+PX4_PARAM_SDLOG_BACKEND = "0"      # no flight log; Nearmiss keeps its own
+PX4_PARAM_IMU_GYRO_FFT_EN = "0"    # no vibration analysis, which only listens
+PX4_PARAM_MC_AT_EN = "0"           # no automatic tuning
