@@ -61,7 +61,9 @@ Both go through the same engine as the drone, with a virtual machine for every c
 
 ![A hundred hunts for the queue, and for each of the four drones. Every hunt is a dot, and a line shows their average](docs/hunts.svg)
 
-That could still be luck. But a copy's luck comes from its name, so the hundred hunts for the queue can be done again without any machines, in plain Python. They come out the same, every one of them, in each of their 1,000 rounds and in the number of steps, which is 2,118,673. So no copy ever woke up in a wrong place, and none went on with luck that wasn't its own. That check is [one of the tests](tests/test_hunt.py), and takes seven seconds.
+*Most hunts find a failure a little too rare, and a few find it far too common. So it is the average that is right, and it takes more than one hunt.*
+
+The queue's number could still be right by chance. But a copy's luck comes from its name, so the hundred hunts for the queue can be done again without any machines, in plain Python. They come out the same, every one of them, in each of their 1,000 rounds and in the number of steps, which is 2,118,673. So no copy ever woke up in a wrong place, and none went on with luck that wasn't its own. That check is [one of the tests](tests/test_hunt.py), and takes seven seconds.
 
 The odds are right on average whatever Nearmiss believes about danger, because of three rules. The bars that a run has to reach are fixed before the hunt begins. Every near miss is copied equally often. And a crash counts as having reached every bar. A poor idea of danger only makes the answer less exact. We had the drone's odds three times, each time with another idea of danger: 1 in 184,121 (100 hunts), 1 in 184,712 (20) and 1 in 183,529 (40).
 
