@@ -8,7 +8,7 @@
 
 A drone flies down a street in gusty wind. Its autopilot is [PX4](https://px4.io), which flies real drones. In 200 test flights it never comes near a wall. Nearmiss found a crash anyway, in 14 minutes on one server, and how rare it is: **1 in 184,000** flights. To see it by flying, you would have to fly for four months, day and night.
 
-The crash led to a weakness in PX4 itself: when the wind asks for more than the drone can give, PX4 spends part of its strength on staying on schedule while it is being blown into the wall. [Ten lines](projects/drone-fixed/px4.patch) change that, and make the crash **«TIMES» times** as rare.
+The crash led to a weakness in PX4 itself: when the wind asks for more than the drone can give, PX4 spends part of its strength on staying on schedule while it is being blown into the wall. It does the same when it flies all by itself, and crashes just as often. [Ten lines](projects/drone-fixed/px4.patch) change that, and make the crash **«TIMES» times** as rare.
 
 ## How it works
 
@@ -59,7 +59,7 @@ Both go through the same engine as the drone, with a virtual machine for every c
 | the queue | 1 in 2,097,151 | 1 in 2,096,496, give or take 7% (100 hunts) |
 | the drone between closer walls | 1 in «COUNT», give or take «COUNTOFF»% | 1 in «NARROW», give or take «NARROWOFF»% (50 hunts) |
 
-![All hunts for all projects, each of them a dot, with their averages](docs/hunts.svg)
+![A hundred hunts for the queue, and for each of the four drones. Every hunt is a dot, and a line shows their average](docs/hunts.svg)
 
 That could still be luck. But a copy's luck comes from its name, so the hundred hunts for the queue can be done again without any machines, in plain Python. They come out the same, every one of them, in each of their 1,000 rounds and in the number of steps, which is 2,118,673. So no copy ever woke up in a wrong place, and none went on with luck that wasn't its own. That check is [one of the tests](tests/test_hunt.py), and takes seven seconds.
 
@@ -127,7 +127,7 @@ The fix gives the push across the path first, and what is left goes to the speed
 | | PX4 1.18.0 | with the fix |
 |---|---|---|
 | a program steers the drone: chance of a crash (100 hunts each) | **1 in 184,121**, give or take 10% | **1 in «FIXED»**, give or take «FIXEDOFF»% |
-| PX4 flies by itself: chance of a crash (100 hunts each) | **1 in «AUTO»**, give or take «AUTOOFF»% | **1 in «AUTOFIXED»**, give or take «AUTOFIXEDOFF»% |
+| PX4 flies by itself: chance of a crash (100 hunts each) | **1 in 193,229**, give or take 12% | **1 in «AUTOFIXED»**, give or take «AUTOFIXEDOFF»% |
 | the 76 crashes of one hunt, flown again in the same gusts | 76 crash, the same to the last digit | 9 crash |
 | 200 ordinary flights: how far they get off the path | 2.8 m as a rule, 4.6 m at most | 2.7 m as a rule, 4.4 m at most |
 | how long they take | 60.1 s | 60.4 s |
@@ -136,7 +136,7 @@ To be sure that it is the fix and nothing else, we also built PX4 without it, in
 
 PX4's development version has the same code (looked at on 1 January 2027).
 
-In the first row, the drone gets its path from a program outside PX4, which is PX4's offboard mode, and the schedule of that program doesn't wait for the drone. In the second, PX4 is told once where to go, and the path, the speed and the schedule are its own ([`projects/drone-auto`](projects/drone-auto)). It then [holds its schedule back](https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/motion_planning/PositionSmoothing.cpp) while the drone is off it, which helps, but the crash is the same one.
+In the first row, the drone gets its path from a program outside PX4, which is PX4's offboard mode, and the schedule of that program doesn't wait for the drone. In the second, PX4 is told once where to go, and the path, the speed and the schedule are its own ([`projects/drone-auto`](projects/drone-auto)). It even [holds its schedule back](https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/motion_planning/PositionSmoothing.cpp) while the drone is off it. But the crash is the same one, and just as common.
 
 ## Try it
 
