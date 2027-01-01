@@ -8,17 +8,15 @@ from nearmiss.hunt import Result, Round, average
 from nearmiss.store import Store
 
 HERE = Path(__file__).parent
-INK, SOFT, GRID = '#191919', '#666666', '#e4e4e4'
-BEFORE, AFTER, KNOWN = '#f47230', '#257de0', '#8a8a8a'
-ROWS = [('queue', 'the queue, with odds that are known', KNOWN),
-        ('drone', 'a program steers, PX4 1.18.0', BEFORE), ('drone-fixed', 'a program steers, with the fix', AFTER),
-        ('drone-auto', 'PX4 flies by itself, PX4 1.18.0', BEFORE), ('drone-auto-fixed', 'PX4 flies by itself, with the fix', AFTER)]
-LEFT, RIGHT, TOP, HIGH, R = 250, 930, 74, 78, 4.0       # where the dots are, how high a row is, and how big a dot
-LOW, MOST = 4, 8.6                                      # from 1 in 10 to the 4th on
+INK, SOFT, GRID = '#191919', '#666666', '#e6e6e6'
+ROWS = [('queue', 'The queue', 'exactly 1 in 2,097,151', '#8a8a8a'),
+        ('drone', 'A program steers', 'PX4 1.18.0', '#f47230'), ('drone-fixed', '', 'with the fix', '#257de0'),
+        ('drone-auto', 'PX4 flies by itself', 'PX4 1.18.0', '#f47230'), ('drone-auto-fixed', '', 'with the fix', '#257de0')]
+WIDE, LEFT, RIGHT, TOP, HIGH, R = 960, 200, 740, 84, 66, 3.2     # where the dots are, how high a row is, how big a dot
 
 
 def results(project):
-    """The odds of all hunts for a project that are kept in results/."""
+    """The results of all hunts for a project that are kept in results/."""
     found = []
     for path in sorted((HERE.parent / 'results').glob(f'{project}-' + '?' * 12 + '.db')):
         store = Store(path)
@@ -28,16 +26,12 @@ def results(project):
     return found
 
 
-def across(odds):
-    return LEFT + (-math.log10(odds) - LOW) / (MOST - LOW) * (RIGHT - LEFT)
-
-
 def swarm(xs):
-    """How far above or below the middle of its row each dot goes, so that none covers another."""
+    """Every dot beside the others, as near to the middle of its row as it gets."""
     placed = []
     for x in sorted(xs):
-        tries = sorted((side * n * 1.5 for n in range(40) for side in (1, -1)), key=abs)
-        placed.append((x, next((y for y in tries if all((x - a) ** 2 + (y - b) ** 2 >= (2 * R + 1) ** 2 for a, b in placed)), 0)))
+        ways = sorted((side * n for n in range(200) for side in (1, -1)), key=abs)
+        placed.append((x, next(y for y in ways if all((x - a) ** 2 + (y - b) ** 2 >= (2 * R + 0.8) ** 2 for a, b in placed[-60:]))))
     return placed
 
 
@@ -51,29 +45,33 @@ def one_in(odds):
 
 
 def draw():
-    rows = [(label, color, project, found) for project, label, color in ROWS if (found := results(project))]
-    high = TOP + HIGH * len(rows) + 30
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 {high}" font-family="system-ui, -apple-system, Segoe UI, sans-serif">',
-           f'<rect width="960" height="{high}" rx="8" fill="#ffffff"/>',
-           text(24, 34, 'How often it happens, by every single hunt', 17, weight=600),
-           text(24, 54, 'Every dot is a hunt of up to 1,000 virtual machines. The black line is the average of all hunts in its row.', 13, SOFT)]
+    rows = [(row, found) for row in ROWS if (found := results(row[0]))]
+    seen = [-math.log10(r.odds) for _, found in rows for r in found if r.odds]
+    low, most = math.floor(min(seen) * 2) / 2, math.ceil(max(seen) * 2) / 2
     bottom = TOP + HIGH * len(rows)
-    for power in range(LOW, 9):
+
+    def across(odds):
+        return LEFT + (-math.log10(odds) - low) / (most - low) * (RIGHT - LEFT)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDE} {bottom + 34}" '
+           'font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">',
+           f'<rect width="{WIDE}" height="{bottom + 34}" rx="8" fill="#ffffff"/>',
+           text(24, 34, 'How often it happens: what every single hunt says, and all of them together', 17, weight=600),
+           text(24, 56, 'Each dot is a hunt, and each hunt about a thousand virtual machines. The black lines are the averages.', 13, SOFT)]
+    for power in range(math.ceil(low), math.floor(most) + 1):
         x = across(10.0 ** -power)
-        label = f'1 in {10 ** power:,}' if power < 6 else f'1 in {10 ** (power - 6)} million'
-        out += [f'<line x1="{x:.1f}" y1="{TOP}" x2="{x:.1f}" y2="{bottom}" stroke="{GRID}"/>', text(x, bottom + 20, label, 12, SOFT, 'middle')]
-    for n, (label, color, project, found) in enumerate(rows):
-        y = TOP + HIGH * (n + 0.5)
-        seen = [r.odds for r in found if r.odds]
-        mean, off = average(found)
-        first, rest = label.split(', ')
-        out += [text(24, y - 2, first, 14), text(24, y + 16, rest, 13, SOFT)]
-        out += [f'<circle cx="{x:.1f}" cy="{y + dy:.1f}" r="{R}" fill="{color}"/>' for x, dy in swarm([across(o) for o in seen])]
-        at = across(mean)
-        out += [f'<line x1="{at:.1f}" y1="{y - 27}" x2="{at:.1f}" y2="{y + 27}" stroke="{INK}" stroke-width="2"/>',
-                text(at - 6, y - 23, one_in(mean), 13, INK, 'end', 600)]
-        if len(seen) < len(found):
-            out.append(text(RIGHT, y + 30, f'{len(found) - len(seen)} of {len(found)} hunts saw no crash', 12, SOFT, 'end'))
+        out += [f'<line x1="{x:.1f}" y1="{TOP}" x2="{x:.1f}" y2="{bottom}" stroke="{GRID}"/>',
+                text(x, bottom + 20, f'1 in {10 ** power:,}' if power < 6 else f'1 in {10 ** (power - 6)} million', 12, SOFT, 'middle')]
+    for n, ((_, title, what, color), found) in enumerate(rows):
+        y, (mean, off) = TOP + HIGH * (n + 0.5), average(found)
+        out += [text(24, y - 3, title, 14, weight=600), text(24, y + 15, what, 13, SOFT)]
+        out += [f'<circle cx="{x:.1f}" cy="{y + dy:.1f}" r="{R}" fill="{color}"/>' for x, dy in swarm([across(r.odds) for r in found if r.odds])]
+        out += [f'<line x1="{across(mean):.1f}" y1="{y - 24}" x2="{across(mean):.1f}" y2="{y + 24}" stroke="{color_}" stroke-width="{wide}"/>'
+                for color_, wide in (('#ffffff', 5), (INK, 2))]
+        none = sum(not r.odds for r in found)
+        out += [text(WIDE - 24, y - 3, one_in(mean), 14, INK, 'end', 600),
+                text(WIDE - 24, y + 15, f'give or take {100 * off / mean:.0f}%, {len(found)} hunts', 12, SOFT, 'end')]
+        if none:
+            out.append(text(WIDE - 24, y + 30, f'{none} of them saw no crash', 12, SOFT, 'end'))
     (HERE / 'hunts.svg').write_text('\n'.join([*out, '</svg>']) + '\n')
 
 
