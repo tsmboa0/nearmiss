@@ -2,14 +2,14 @@
 # "hunt" and press "Run workflow". Every machine installs a virtax of its own and does a few hunts. What they found together is
 # on the summary page of the run.
 name: hunt
-run-name: ${{ inputs.hunts }} hunts of ${{ inputs.project }}
+run-name: ${{ inputs.hunts }} ${{ inputs.plain && 'counts' || 'hunts' }} of ${{ inputs.project }}
 on:
   workflow_dispatch:
     inputs:
       project:
         description: what to hunt (queue is the one whose true odds are known)
         type: choice
-        options: [queue, drone, drone-fixed, drone-auto, drone-auto-fixed]
+        options: [queue, drone, drone-fixed, drone-auto, drone-auto-fixed, drone-narrow]
       hunts:
         description: how many hunts
         default: '10'
@@ -22,6 +22,9 @@ on:
       copies:
         description: how many copies in each round
         default: '100'
+      plain:
+        description: no rounds, just start every copy at the beginning and count the failures
+        type: boolean
 permissions:
   contents: read
 defaults:
@@ -32,6 +35,7 @@ env:
   FIRST: ${{ inputs.first }}
   EACH: ${{ inputs.each }}
   COPIES: ${{ inputs.copies }}
+  PLAIN: ${{ inputs.plain && '--plain' || '' }}
 
 jobs:
   build:
@@ -70,7 +74,7 @@ jobs:
         run: |
           . ~/virtax/env.sh
           left=$((FIRST + HUNTS - NUMBER))
-          python -u -m nearmiss hunt "$PROJECT" --first "$NUMBER" --hunts $((left < EACH ? left : EACH)) --copies "$COPIES" --flying 4 --at-once 8
+          python -u -m nearmiss hunt "$PROJECT" --first "$NUMBER" --hunts $((left < EACH ? left : EACH)) --copies "$COPIES" $PLAIN --flying 4 --at-once 8
       - uses: actions/upload-artifact@v7
         with: { name: 'hunt-${{ matrix.number }}', path: runs/*.db }
 
@@ -87,6 +91,6 @@ jobs:
       - run: |
           tar xzf build.tgz
           python3 -m venv ~/venv && ~/venv/bin/pip install -q numpy
-          (echo '```'; ~/venv/bin/python -m nearmiss show "$PROJECT" --into small; echo '```') | tee -a "$GITHUB_STEP_SUMMARY"
+          (echo '```'; ~/venv/bin/python -m nearmiss show "$PROJECT" $PLAIN --into small; echo '```') | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with: { name: small, path: small/*.db }

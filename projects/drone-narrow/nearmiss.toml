@@ -1,0 +1,6 @@
+# The same drone in the same gusts, but the walls are 5.35 metres from the middle of the street, and not 10. So it crashes often
+# enough to count by flying alone, which shows whether the hunts for it are right: nearmiss hunt projects/drone-narrow --plain
+
+like    = "../drone"
+name    = "drone-narrow"
+failure = "east >= 5 or east <= -5"

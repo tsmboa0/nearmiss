@@ -8,7 +8,7 @@ on:
       project:
         description: what to practice
         type: choice
-        options: [drone, drone-fixed, drone-auto, drone-auto-fixed]
+        options: [drone, drone-fixed, drone-auto, drone-auto-fixed, drone-narrow]
 permissions:
   contents: read
 defaults:

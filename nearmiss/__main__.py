@@ -33,6 +33,7 @@ def main():
     asked.add_argument('--copies', type=int, default=100, help='how many copies each round starts (100)')
     asked.add_argument('--flying', type=int, default=8, help='how many runs may use a processor at once (8)')
     asked.add_argument('--at-once', type=int, default=16, help='how many copies to work on at once (16)')
+    asked.add_argument('--plain', action='store_true', help='copy nothing in mid-run: start every copy at the beginning, and count the failures')
     asked.add_argument('--name', help="what to call the hunts, to do new ones (the project's name)")
     asked.add_argument('--runs', type=Path, default=Path('runs'), help='where the results are kept (runs/)')
     asked.add_argument('--into', type=Path, help='with show: put the hunts into one small file in this folder as well')
@@ -40,6 +41,7 @@ def main():
     args = asked.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit('told to stop')))    # and clean up first
     project = Project.read(args.project)
+    args.name = args.name or project.name + ('-plain' if args.plain else '')
     args.runs.mkdir(exist_ok=True)
     store = Store(args.runs / file_of(project))
     for other in sorted(args.runs.glob(f'*/{file_of(project)}')):       # hunts that other computers did
@@ -112,11 +114,13 @@ def do_practice(args, project, store):
 def do_hunt(args, project, store):
     from .virtax_world import VirtaxWorld
     for n in range(args.first, args.first + args.hunts):
-        name = f'{args.name or project.name}-{n}'
+        name = f'{args.name}-{n}'
         if store.note(name, 'result'):
             continue
         # What a hunt begins with is fixed. If it is broken off, it goes on with the same.
-        plan = store.note(name, 'plan') or store.note(name, 'plan', json.dumps([args.copies, *project.score()]))
+        plan = store.note(name, 'plan')
+        if not plan:
+            plan = store.note(name, 'plan', json.dumps([args.copies, *(([], []) if args.plain else project.score())]))
         copies, score, bars = json.loads(plan)
         world, begun = VirtaxWorld(project, name, args.flying), time.perf_counter()
         world.judge(score)
@@ -156,7 +160,7 @@ def do_show(args, project, store):
     for name in sorted(store.hunts(), key=by_number):
         of, _, number = name.rpartition('-')
         said = store.note(name, 'result')
-        if said and number.isdigit() and of == (args.name or project.name):
+        if said and number.isdigit() and of == args.name:
             said = json.loads(said)
             found.append((Result(name, [Round(**r) for r in said['rounds']], said['steps']), said))
     mean, off = average([r for r, _ in found]) if found else (None, math.inf)
@@ -167,7 +171,7 @@ def do_show(args, project, store):
         return print('no hunt is over yet')
     for r, said in found:
         print(f"{r.hunt:16} {one_in(r.odds):>18}   {len(r.rounds):2} rounds, {said['seconds'] / 60:5.1f} minutes")
-    print(f"{project.name}: {one_in(mean)}" + (f', give or take {100 * off / mean:.0f}%' if 0 < off < math.inf else '')
+    print(f"{args.name}: {one_in(mean)}" + (f', give or take {100 * off / mean:.0f}%' if 0 < off < math.inf else '')
           + (f'. Exactly it is {project.exact}.' if project.exact else ''))
     failed = next((run for r, _ in found for run in store.runs(r.hunt) if run.end == 'failed' and run.rows), None)
     if failed:
