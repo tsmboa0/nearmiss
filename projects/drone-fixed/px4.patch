@@ -1,0 +1,45 @@
+diff --git a/src/modules/mc_pos_control/PositionControl/PositionControl.cpp b/src/modules/mc_pos_control/PositionControl/PositionControl.cpp
+index 30e35f3..b49a572 100644
+--- a/src/modules/mc_pos_control/PositionControl/PositionControl.cpp
++++ b/src/modules/mc_pos_control/PositionControl/PositionControl.cpp
+@@ -103,6 +103,7 @@ void PositionControl::setInputSetpoint(const trajectory_setpoint_s &setpoint)
+ {
+ 	_pos_sp = Vector3f(setpoint.position);
+ 	_vel_sp = Vector3f(setpoint.velocity);
++	_vel_travel = _vel_sp.xy();
+ 	_acc_sp = Vector3f(setpoint.acceleration);
+ 	_yaw_sp = setpoint.yaw;
+ 	_yawspeed_sp = setpoint.yawspeed;
+@@ -214,7 +215,19 @@ void PositionControl::_accelerationControl()
+ 		z_specific_force += _acc_sp(2);
+ 	}
+ 
+-	Vector3f body_z = Vector3f(-_acc_sp(0), -_acc_sp(1), -z_specific_force).normalized();
++	// The tilt limit may not leave room for all of the horizontal acceleration. Then what is across the direction of travel goes
++	// first, because it keeps the vehicle on its path. What is along it only keeps the vehicle on time.
++	Vector2f acc_sp_xy(_acc_sp);
++	const float acc_max_xy = -z_specific_force * tanf(_lim_tilt);
++
++	if (acc_sp_xy.norm() > acc_max_xy && _vel_travel.isAllFinite()) {
++		// Below 1 m/s the direction of travel means less and less, and gets less and less of a say.
++		const Vector2f direction = _vel_travel / math::max(_vel_travel.norm(), 1.f);
++		const Vector2f acc_along = direction * direction.dot(acc_sp_xy);
++		acc_sp_xy = ControlMath::constrainXY(acc_sp_xy - acc_along, acc_along, acc_max_xy);
++	}
++
++	Vector3f body_z = Vector3f(-acc_sp_xy(0), -acc_sp_xy(1), -z_specific_force).normalized();
+ 	ControlMath::limitTilt(body_z, Vector3f(0, 0, 1), _lim_tilt);
+ 	// Convert to thrust assuming hover thrust produces standard gravity
+ 	const float thrust_ned_z = _acc_sp(2) * (_hover_thrust / CONSTANTS_ONE_G) - _hover_thrust;
+diff --git a/src/modules/mc_pos_control/PositionControl/PositionControl.hpp b/src/modules/mc_pos_control/PositionControl/PositionControl.hpp
+index 7b6370e..f32d318 100644
+--- a/src/modules/mc_pos_control/PositionControl/PositionControl.hpp
++++ b/src/modules/mc_pos_control/PositionControl/PositionControl.hpp
+@@ -229,6 +229,7 @@ private:
+ 	// Setpoints
+ 	matrix::Vector3f _pos_sp; /**< desired position */
+ 	matrix::Vector3f _vel_sp; /**< desired velocity */
++	matrix::Vector2f _vel_travel; /**< horizontal velocity the setpoint asks for, before the position controller adds to it */
+ 	matrix::Vector3f _acc_sp; /**< desired acceleration */
+ 	matrix::Vector3f _thr_sp; /**< desired thrust */
+ 	float _yaw_sp{}; /**< desired heading */

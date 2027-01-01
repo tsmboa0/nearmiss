@@ -1,0 +1,8 @@
+# The same drone, in the same street, in the same gusts. The one thing that is different is PX4: it has the fix in px4.patch.
+# When it cannot do everything at once, it stays on its path first, and on time second.
+
+like = "../drone"
+name = "drone-fixed"
+
+[files]
+"/opt/px4/bin/px4" = "px4-fixed"        # built by build.sh

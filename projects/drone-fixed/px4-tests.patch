@@ -1,0 +1,51 @@
+diff --git a/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp b/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp
+index dde441c..4a0921c 100644
+--- a/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp
++++ b/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp
+@@ -32,6 +32,7 @@
+  ****************************************************************************/
+ 
+ #include <gtest/gtest.h>
++#include <geo/geo.h>
+ #include <PositionControl.hpp>
+ #include <px4_defines.h>
+ 
+@@ -148,6 +149,38 @@ TEST_F(PositionControlBasicTest, TiltLimit)
+ 	_position_control.setTiltLimit(1.f);  // restore original
+ }
+ 
++TEST_F(PositionControlBasicTest, TiltLimitPathBeforeTime)
++{
++	// GIVEN: a tilt limit that leaves room for a horizontal acceleration of CONSTANTS_ONE_G
++	_position_control.setTiltLimit(M_PI_4_F);
++
++	// WHEN: a vehicle that travels north needs 8 m/s^2 across its path to stay on it, and too much along it to also be on time
++	Vector3f(1.f, 0.f, 0.f).copyTo(_input_setpoint.velocity);
++	Vector3f(9.f, 8.f, 0.f).copyTo(_input_setpoint.acceleration);
++	EXPECT_TRUE(runController());
++
++	// THEN: it gets all of what is across, and along its path it gets what is left
++	const Vector3f body_z = Quatf(_attitude.q_d).dcm_z();
++	EXPECT_NEAR(-body_z(1) / body_z(2) * CONSTANTS_ONE_G, 8.f, 1e-3f);
++	EXPECT_NEAR(-body_z(0) / body_z(2) * CONSTANTS_ONE_G, sqrtf(CONSTANTS_ONE_G * CONSTANTS_ONE_G - 8.f * 8.f), 1e-3f);
++}
++
++TEST_F(PositionControlBasicTest, TiltLimitWithoutTravel)
++{
++	// GIVEN: the same tilt limit, and a vehicle that is not asked to go anywhere
++	_position_control.setTiltLimit(M_PI_4_F);
++	Vector3f(0.f, 0.f, 0.f).copyTo(_input_setpoint.velocity);
++
++	// WHEN: it needs more than the limit allows
++	Vector3f(9.f, 8.f, 0.f).copyTo(_input_setpoint.acceleration);
++	EXPECT_TRUE(runController());
++
++	// THEN: no direction goes before the other
++	const Vector3f body_z = Quatf(_attitude.q_d).dcm_z();
++	EXPECT_NEAR(acosf(body_z(2)), M_PI_4_F, 1e-3f);
++	EXPECT_NEAR(body_z(0) / body_z(1), 9.f / 8.f, 1e-3f);
++}
++
+ TEST_F(PositionControlBasicTest, VelocityLimit)
+ {
+ 	Vector3f(10.f, 10.f, -10.f).copyTo(_input_setpoint.position);
