@@ -19,7 +19,7 @@ from pathlib import Path
 from .hunt import Result, Round, average, hunt
 from .project import BUILD, Project
 from .replay import again, compare, write_down
-from .store import Store
+from .store import Store, by_number
 
 
 def main():
@@ -35,20 +35,25 @@ def main():
     asked.add_argument('--at-once', type=int, default=16, help='how many copies to work on at once (16)')
     asked.add_argument('--name', help="what to call the hunts, to do new ones (the project's name)")
     asked.add_argument('--runs', type=Path, default=Path('runs'), help='where the results are kept (runs/)')
+    asked.add_argument('--into', type=Path, help='with show: put the hunts into one small file in this folder as well')
     asked.add_argument('--json', action='store_true', help='answer in JSON')
     args = asked.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(SystemExit('told to stop')))    # and clean up first
     project = Project.read(args.project)
     args.runs.mkdir(exist_ok=True)
-    file = f'{project.name}-{project.print(BUILD)}.db'          # when anything in the machine changes, the counting starts over
-    store = Store(args.runs / file)
-    for other in sorted(args.runs.glob(f'*/{file}')):           # hunts that other computers did
+    store = Store(args.runs / file_of(project))
+    for other in sorted(args.runs.glob(f'*/{file_of(project)}')):       # hunts that other computers did
         store.take_in(other)
     try:
         {'check': do_check, 'practice': do_practice, 'hunt': do_hunt, 'show': do_show, 'replay': do_replay, 'chance': do_chance,
          'clean': do_clean}[args.do](args, project, store)
     finally:
         store.close()
+
+
+def file_of(project):
+    """Where its runs are kept. When anything in the machine changes, the counting starts over, in another file."""
+    return f'{project.name}-{project.print(BUILD)}.db'
 
 
 def do_check(args, project, store):
@@ -144,8 +149,11 @@ def do_hunt(args, project, store):
 
 
 def do_show(args, project, store):
+    if args.into:
+        args.into.mkdir(exist_ok=True)
+        store.small(args.into / file_of(project), flights=3)
     found = []
-    for name in store.hunts():
+    for name in sorted(store.hunts(), key=by_number):
         of, _, number = name.rpartition('-')
         said = store.note(name, 'result')
         if said and number.isdigit() and of == (args.name or project.name):

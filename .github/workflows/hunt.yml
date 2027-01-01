@@ -87,6 +87,6 @@ jobs:
       - run: |
           tar xzf build.tgz
           python3 -m venv ~/venv && ~/venv/bin/pip install -q numpy
-          (echo '```'; ~/venv/bin/python -m nearmiss show "$PROJECT"; echo '```') | tee -a "$GITHUB_STEP_SUMMARY"
+          (echo '```'; ~/venv/bin/python -m nearmiss show "$PROJECT" --into small; echo '```') | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
-        with: { name: all, path: runs/*.db }
+        with: { name: small, path: small/*.db }

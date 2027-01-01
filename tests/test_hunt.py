@@ -13,7 +13,7 @@ from nearmiss.hunt import average, hunt, share
 from nearmiss.last_chance import last_chance
 from nearmiss.pretend import Luck, PretendQueue
 from nearmiss.replay import again, compare, write_down
-from nearmiss.store import Store
+from nearmiss.store import Store, by_number
 
 RESULTS = Path(__file__).parent.parent / 'results'
 
@@ -106,6 +106,24 @@ def test_a_crash_can_be_had_again_from_its_names(store):
         said['luck'][-1] = 'other luck', step
         assert compare(said, again(PretendQueue(9), said)) in (None, *range(step + 1, crash.step + 1))
     assert crashes
+
+
+def test_many_hunts_go_into_a_small_file(store, tmp_path):
+    """It keeps every hunt's result, and the crashes of the first few. A hunt that was broken off stays out."""
+    for n in range(1, 13):
+        hunt(PretendQueue(9), store, f'h-{n}', [3, 5, 7], 60, at_once=1)
+        store.note(f'h-{n}', 'plan', 'the bars')
+        if n < 12:
+            store.note(f'h-{n}', 'result', f'the odds of {n}')
+    assert store.small(tmp_path / 'small.db', flights=2) == 11
+    small = Store(tmp_path / 'small.db')
+    assert [small.note(hunt, 'result') for hunt in sorted(small.hunts(), key=by_number)] == [f'the odds of {n}' for n in range(1, 12)]
+    for name in 'h-1', 'h-2':
+        crashes, kept = ([run.name for run in s.runs(name) if run.end == 'failed' and run.rows] for s in (store, small))
+        assert crashes == kept != []
+        said = write_down(small.runs(name), kept[0], 'version')
+        assert compare(said, again(PretendQueue(9), said)) is None
+    assert [run.end for run in small.runs('h-3')] == ['ready']
 
 
 def test_the_last_chance_is_right_at_every_moment(store):
