@@ -1,0 +1,37 @@
+# Practice on one of GitHub's own machines: ordinary runs and two practice hunts, from which Nearmiss learns what danger looks
+# like. What it has learned comes out as learned.json, which belongs in the project's folder before the first hunt.
+name: practice
+run-name: practice for ${{ inputs.project }}
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: what to practice
+        type: choice
+        options: [drone, drone-fixed, drone-auto]
+permissions:
+  contents: read
+defaults:
+  run: { shell: bash }              # which also fails when something fails in front of a pipe
+env:
+  PROJECT: projects/${{ inputs.project }}
+
+jobs:
+  practice:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - run: make
+      - if: inputs.project == 'drone-fixed'
+        run: projects/drone-fixed/build.sh
+      - name: install virtax
+        run: setup/runner.sh
+      - name: practice
+        run: |
+          . ~/virtax/env.sh
+          python -u -m nearmiss practice "$PROJECT" --flying 4 --at-once 8
+      - uses: actions/upload-artifact@v7
+        with: { name: learned, path: '${{ env.PROJECT }}/learned.json' }
+      - uses: actions/upload-artifact@v7
+        with: { name: runs, path: runs/*.db }
