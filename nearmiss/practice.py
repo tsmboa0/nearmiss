@@ -9,7 +9,7 @@ import random
 from concurrent.futures import ThreadPoolExecutor
 
 from .hunt import share
-from .luck import furthest, guess, largest, learn, limits, mirrored
+from .luck import furthest, guess, largest, learn, limits, mirrored, next_bar
 
 
 def ordinary(world, store, name, copies, at_once=16):
@@ -57,15 +57,15 @@ def practice(world, store, name, start, flown, copies, score, keep=0.25, at_once
     try:
         while True:
             best = [furthest(run, score) for run in rounds[-1]]
-            bar = sorted(best, reverse=True)[max(1, round(keep * len(best))) - 1]
+            bar = next_bar(best, bars, keep)
             tell(name, len(rounds), None if bar == math.inf else bar, sum(run.end == 'failed' for run in rounds[-1]), len(best))
             if bar < math.inf:
-                bars.append(round(max(bar, bars[-1] + 0.05) if bars else bar, 3))
-                again = [(run, parent) for run, parent, b in zip(rounds[-1], starts, best) if b >= bars[-1]]
+                bars.append(bar)
+                again = [(run, parent) for run, parent, b in zip(rounds[-1], starts, best) if b >= bar]
                 if not again or len(bars) > 50:
                     raise RuntimeError('the practice leads nowhere: the runs that look the most dangerous never get any further. '
                                        'More copies or other numbers to judge the danger by may help')
-                held = list(pool.map(lambda job: fly(len(bars), f'{job[0].name}--{name}', job[1], bars[-1], keep=True), again))
+                held = list(pool.map(lambda job: fly(len(bars), f'{job[0].name}--{name}', job[1], bar, keep=True), again))
             for old in {parent.snapshot for parent in starts} - {start.snapshot}:
                 world.forget(old)
             if bar == math.inf:

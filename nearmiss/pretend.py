@@ -1,12 +1,29 @@
 """Worlds without machines, for testing. They live in this process, and take a second instead of an hour."""
 
+import hashlib
 import math
 import operator
-import random
 import struct
 from copy import copy
 
 from .hunt import Run, luck_of
+
+
+class Luck:
+    """The random numbers that belong to a name. They are the same that the agent in a machine gets from it, see agent/luck.go."""
+
+    def __init__(self, name):
+        self.key, self.count = int.from_bytes(hashlib.sha256(name.encode()).digest()[:8], 'little'), 0
+
+    def random(self):
+        self.count += 1
+        x = (self.key + self.count * 0x9e3779b97f4a7c15) % 2**64
+        x = (x ^ x >> 30) * 0xbf58476d1ce4e5b9 % 2**64
+        x = (x ^ x >> 27) * 0x94d049bb133111eb % 2**64
+        return ((x ^ x >> 31) >> 11) / 2**53
+
+    def gauss(self):
+        return math.sqrt(-2 * math.log(1 - self.random())) * math.cos(2 * math.pi * self.random())
 
 
 class Pretend:
@@ -18,7 +35,7 @@ class Pretend:
         self.snapshots, self.flown = {}, 0
 
     def ready(self, name):
-        return self._stand(name, '', 'ready', 0, [self.first], random.Random(luck_of(name)), keep=True)
+        return self._stand(name, '', 'ready', 0, [self.first], Luck(luck_of(name)), keep=True)
 
     def fly(self, name, parent, bar, keep, until=None, luck=None, say=''):
         self.flown += 1
@@ -28,7 +45,7 @@ class Pretend:
             state = self.told(state, say)
         while True:
             if step in turns:
-                lot = random.Random(turns[step])
+                lot = Luck(turns[step])
             state, step = self.move(state, lot), step + 1
             rows.append(state)
             end = (self.end(state, step) or ('bar' if bar is not None and self.score(state) >= bar else '')
@@ -47,8 +64,8 @@ class Pretend:
 
 
 class PretendQueue(Pretend):
-    """The queue of projects/queue. Its true odds are known exactly. It can be told another chance for the next event to be a
-    request, and not one that is done."""
+    """The queue of projects/queue. Its true odds are known exactly, and its hunts come out the same as those on virtax. It can be
+    told another chance for the next event to be a request, and not one that is done."""
     names, first = ('waiting',), (1, 1 / 3)
 
     def __init__(self, full=21):
@@ -84,7 +101,7 @@ class PretendDrone(Pretend):
 
     def move(self, state, lot):
         place, speed, gust = state
-        gust = 0.9 * gust + math.sqrt(0.2) * lot.gauss(0, 1)
+        gust = 0.9 * gust + math.sqrt(0.2) * lot.gauss()
         speed += 0.1 * (gust + min(self.strength, max(-self.strength, -place - 0.8 * speed)))
         return place + 0.1 * speed, speed, gust
 

@@ -5,7 +5,7 @@ off can be had again, and any near miss can be flown once more from the start, f
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -38,7 +38,8 @@ def check(world, deep=10, stretch=50):
         runs = [start]
         for n in range(1, deep + 1):
             before = runs[-1]
-            runs.append(world.fly(f'check-{n}--{which}', before, None, keep=n < deep, until=before.step + stretch if n < deep else None))
+            until = before.step + stretch if n < deep else None
+            runs.append(world.fly(f'check-{n}--{which}', before, None, keep=n < deep, until=until))
             if before is not start:
                 world.forget(before.snapshot)
             if runs[-1].end != 'until':
@@ -47,7 +48,8 @@ def check(world, deep=10, stretch=50):
 
     with ThreadPoolExecutor(4) as pool:
         lines = pool.map(line, 'ab')
-        one, two, other = pool.map(lambda name: world.fly(name, start, None, keep=False), ('check-twin--1', 'check-twin--2', 'check-other'))
+        one, two, other = pool.map(lambda name: world.fly(name, start, None, keep=False),
+                                   ('check-twin--1', 'check-twin--2', 'check-other'))
         a, b = lines
     yield Finding('two copies with the same luck give the same run', same([one], [two]), tell(one, two))
     yield Finding('a copy with other luck gives another', one.rows != other.rows, tell(one, other))
@@ -57,15 +59,15 @@ def check(world, deep=10, stretch=50):
     again = world.ready('check-start--again')
     after = world.fly('check-twin--3', again, None, keep=False)
     yield Finding('a fresh machine that starts with the same luck comes to the same first step, and goes on the same',
-                  same([start, one], [again, after]), tell(start, again) if not same([start], [again]) else tell(one, after))
+                  same([start, one], [again, after]), tell(one, after) if same([start], [again]) else tell(start, again))
     world.forget(again.snapshot)
 
     turns = [(f'check-{n}', before.step) for n, before in enumerate([start, *a[:-1]], 1)]
     again = world.fly('check-again', start, None, keep=False, luck=turns)
-    whole = b''.join(r.rows for r in a)
+    whole = replace(a[-1], rows=b''.join(r.rows for r in a))
     yield Finding(f'flown again from the start in one go, from its {len(turns)} names, that line is the same',
-                  again.rows == whole and again.end == a[-1].end, f'{again.step} steps, {len(whole) // 8:,} numbers compared'
-                  if again.rows == whole else f'they part at step {apart(again, type(again)(**{**vars(again), "rows": whole}))} of {again.step}')
+                  again.rows == whole.rows and again.end == whole.end, f'{again.step} steps, {len(whole.rows) // 8:,} numbers compared'
+                  if again.rows == whole.rows else f'they part at step {apart(again, whole)} of {again.step}')
     world.forget(start.snapshot)
 
 

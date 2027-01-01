@@ -2,16 +2,20 @@
 
 import json
 import random
+import shutil
 from collections import Counter
 from itertools import product
+from pathlib import Path
 
 import pytest
 
 from nearmiss.hunt import average, hunt, share
 from nearmiss.last_chance import last_chance
-from nearmiss.pretend import PretendQueue
+from nearmiss.pretend import Luck, PretendQueue
 from nearmiss.replay import again, compare, write_down
 from nearmiss.store import Store
+
+RESULTS = Path(__file__).parent.parent / 'results'
 
 
 @pytest.fixture
@@ -36,6 +40,18 @@ def test_the_odds_are_right(store):
 def test_the_odds_are_right_even_with_poor_bars(store):
     mean, off, exact, _ = odds_of(store, bars=[2, 7], copies=100, hunts=250, full=9)
     assert abs(mean - exact) < 3.5 * off and off < 0.25 * exact
+
+
+def test_the_hunts_on_virtax_were_right_in_every_round(tmp_path):
+    """A hundred hunts for the queue, done by GitHub's computers with a virtual machine for each of the 100,000 copies. Here they come
+    out the same without any."""
+    kept = shutil.copy(next(RESULTS.glob('queue-*.db')), tmp_path)
+    found, world = Store(kept), PretendQueue(21)
+    assert len(found.hunts()) == 100
+    for name in found.hunts():
+        (copies, score, bars), said = (json.loads(found.note(name, key)) for key in ('plan', 'result'))
+        here = hunt(world, Store(':memory:'), name, bars, copies, at_once=1)
+        assert [vars(r) for r in here.rounds] == said['rounds'] and here.steps == said['steps']
 
 
 def test_bars_that_are_passed_already_cost_nothing(store):
@@ -112,7 +128,7 @@ def test_the_last_chance_is_right_at_every_moment(store):
 def by_hand(said, told):
     turns, waiting, step = {at: name for name, at in said['luck']}, 1, 0
     while 0 < waiting < 9:
-        lot = random.Random(turns[step]) if step in turns else lot
+        lot = Luck(turns[step]) if step in turns else lot
         waiting += 1 if lot.random() < (0.1 if step >= told else 1 / 3) else -1
         step += 1
     return 'failed' if waiting else 'finished', step

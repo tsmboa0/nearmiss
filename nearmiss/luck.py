@@ -79,50 +79,63 @@ def guess(runs, on, failure):
     return guessed
 
 
-def learn(rounds, on, guessed, score, deep=6, looks=5):
+def learn(rounds, on, guessed, score, looks=5):
     """A score that says how likely a failure is, as a logarithm. ROUNDS are the runs of a practice hunt that went by SCORE, which
     begins with the GUESSED sums. Each limit gets a sum of its own, learned from the moments at which that limit was the nearest."""
+    made = [products([*on, one['name']]) for one in guessed]
     for _ in range(looks):
-        bars = bars_for(rounds, score)
-        shares = [np.mean([furthest(run, score) >= bar for run in runs]) for runs, bar in zip(rounds, [*bars, math.inf])]
-        chance = np.log(shares)[::-1].cumsum()[::-1][1:]    # to fail from each bar: the shares still to come, multiplied
-        slope = (chance[-1] - chance[0]) / (bars[-1] - bars[0]) if len(bars) > 1 else 1.0
-
-        def worth(score):
-            """The chance to fail for a run that gets as far as this score, as a logarithm."""
-            inside = np.interp(score, bars, chance)
-            return np.minimum(0, np.where(score < bars[0], chance[0] + slope * (score - bars[0]),
-                                          np.where(score > bars[-1], chance[-1] + slope * (score - bars[-1]), inside)))
-        made = [products([*on, one['name']]) for one in guessed]
-        x, y = [[] for _ in guessed], [[] for _ in guessed]
-        for run in (run for runs in rounds for run in runs if run.rows):
-            names, rows = work_out(run, score)
-            here = worth(rows[:, -1])
-            answer = np.zeros(len(here)) if run.end == 'failed' else np.maximum.accumulate(here[::-1])[::-1]    # the furthest it still got
-            # From a chance of w, a run gets as far as a chance of v in w out of v cases, whatever v is. So the furthest chance is
-            # w (1 + log 1/w) on average, and to learn w we take the bracket off again.
-            answer = answer - np.log1p(-here)
-            near = answer > chance[0] - deep                                        # calm moments teach nothing about danger
-            left = rows[:, [names.index(one['name']) for one in guessed]].argmax(axis=1)
-            for n in range(len(guessed)):
-                which = np.flatnonzero(near & (left == n))[::2]                     # and every other step will do
-                x[n].append(columns(names, rows[which], made[n]))
-                y[n].append(answer[which])
-        learned = [{'name': f'risk{n + 1}', 'on': made[n], 'lines': [short(fit(np.concatenate(x[n]), np.exp(np.concatenate(y[n])), [len(on) + 1, -1]))]}
-                   for n in range(len(guessed))]
+        found = examples(rounds, score, guessed, made)
+        free = len(on) + 1, -1                      # the guess, and its square, may count for as much as they like
+        learned = [{'name': f'risk{n}', 'on': ours, 'lines': [short(fit(x, y, free))]}
+                   for n, (ours, (x, y)) in enumerate(zip(made, found), 1) if len(y)]
         score = [*guessed, *learned, largest(learned)]
     return score
 
 
-def bars_for(rounds, score, keep=0.25):
-    """For every round the score that a share of KEEP of its runs got to, up to the round in which as many of them failed."""
+def examples(rounds, score, guessed, made, deep=6):
+    """For every limit, the moments to learn from: how things were, which is what MADE asks for, and the chance to fail from there."""
+    worth, least = chances(rounds, score)
+    x, y = [[] for _ in guessed], [[] for _ in guessed]
+    for run in (run for runs in rounds for run in runs if run.rows):
+        names, rows = work_out(run, score)
+        here = worth(rows[:, -1])
+        furthest_yet = np.zeros(len(here)) if run.end == 'failed' else np.maximum.accumulate(here[::-1])[::-1]
+        # From a chance of w, a run gets as far as a chance of v in w out of v cases, whatever v is. So the furthest chance is
+        # w (1 + log 1/w) on average, and to learn w we take the bracket off again.
+        answer = furthest_yet - np.log1p(-here)
+        nearest = rows[:, [names.index(one['name']) for one in guessed]].argmax(axis=1)
+        for n, on in enumerate(made):
+            # Calm moments teach nothing about danger, and every other step will do
+            which = np.flatnonzero((answer > least - deep) & (nearest == n))[::2]
+            x[n].append(columns(names, rows[which], on))
+            y[n].append(np.exp(answer[which]))
+    return [(np.concatenate(a), np.concatenate(b)) for a, b in zip(x, y)]
+
+
+def chances(rounds, score):
+    """What it means to have got to a score: the chance to fail from there, as a logarithm, going by how many of the runs in these
+    ROUNDS got from bar to bar. And the chance at the first bar."""
     bars = []
     for runs in rounds:
-        bar = sorted((furthest(run, score) for run in runs), reverse=True)[max(1, round(keep * len(runs))) - 1]
-        if bar == math.inf:
+        if (bar := next_bar([furthest(run, score) for run in runs], bars)) == math.inf:
             break
-        bars.append(round(max(bar, bars[-1] + 0.05) if bars else bar, 3))
-    return bars
+        bars.append(bar)
+    shares = [np.mean([furthest(run, score) >= bar for run in runs]) for runs, bar in zip(rounds, [*bars, math.inf])]
+    chance = np.log(shares)[::-1].cumsum()[::-1][1:]                # the shares that are still to come, multiplied
+    slope = (chance[-1] - chance[0]) / (bars[-1] - bars[0]) if len(bars) > 1 else 1.0
+
+    def worth(score):
+        inside = np.interp(score, bars, chance)
+        outside = np.where(score < bars[0], chance[0] + slope * (score - bars[0]), chance[-1] + slope * (score - bars[-1]))
+        return np.minimum(0, np.where((score < bars[0]) | (score > bars[-1]), outside, inside))
+    return worth, chance[0]
+
+
+def next_bar(reached, bars, keep=0.25):
+    """Where to put the next bar after BARS, when the runs of a round got as far as REACHED: a share of KEEP gets over it. It is
+    infinite once that many fail."""
+    bar = sorted(reached, reverse=True)[max(1, round(keep * len(reached))) - 1]
+    return round(max(bar, bars[-1] + 0.05) if bars else bar, 3)
 
 
 def fit(x, y, free=(), stiff=0.1):

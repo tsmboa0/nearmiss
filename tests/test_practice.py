@@ -37,7 +37,7 @@ def hunts(ready):
 def test_the_score_is_the_risk(ready):
     """Takes moments from ordinary runs, and counts in how many of their futures the drone hits a wall."""
     _, world, runs, score, _ = ready
-    moments = dangerous(world, runs)
+    moments = dangerous(world, runs, share=0.03)
     counted = np.log([futures(world, m, 150, 20000) for m in moments])
     learned = np.array([world.score(m) for m in moments])
     assert np.corrcoef(counted, learned)[0, 1] > 0.8
@@ -55,16 +55,17 @@ def test_it_learns_that_strength_has_an_end():
     first = [*guessed, largest(guessed)]
     _, rounds = practice(world, store, 'first', start, flown, 100, first, at_once=1)
     score = learn([[*runs, *(mirrored(run, ON) for run in runs)] for runs in rounds], ON, guessed, first)
-    moments = dangerous(world, [run for runs in rounds[1:] for run in runs])
+    moments = dangerous(world, [run for runs in rounds[1:] for run in runs], share=0.5)
     counted = np.log([futures(world, m, 150, 20000) + 1e-5 for m in moments])
     right = [np.corrcoef(counted, [work_out(at(m), s)[1][0, -1] for m in moments])[0, 1] for s in (first, score)]
-    assert right[0] < 0.65 and right[1] > 0.75
+    assert right[0] < 0.6 and right[1] > 0.9
 
 
-def dangerous(world, runs):
-    """Forty of the most dangerous moments of these runs, as far as the score of the world can tell."""
+def dangerous(world, runs, share):
+    """Forty moments out of the most dangerous SHARE of these runs, as far as the score of the world can tell."""
     moments = np.concatenate([np.frombuffer(run.rows).reshape(-1, 3)[:-1] for run in runs])
-    return moments[np.argsort([world.score(m) for m in moments])[-800::20]]
+    moments = moments[np.argsort([world.score(m) for m in moments])]
+    return moments[np.linspace((1 - share) * len(moments), len(moments) - 1, 40).astype(int)]
 
 
 def at(moment):

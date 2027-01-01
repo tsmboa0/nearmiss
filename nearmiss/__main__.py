@@ -87,7 +87,8 @@ def do_practice(args, project, store):
                       f'The limit is {limit:g}')
 
         def tell(hunt_, round_, bar, failed, copies):
-            what = '' if bar is None else f'luck left {-bar:.2f}' if hunt_.endswith('first') and not begin else f'risk {one_in(math.exp(bar))}'
+            guessed = hunt_.endswith('first') and not begin
+            what = '' if bar is None else f'luck left {-bar:.2f}' if guessed else f'risk {one_in(math.exp(bar))}'
             say(args, f'{hunt_}  round {round_:2}  {what:>18}  {failed:3} of {copies} failed')
         score, bars = prepare(world, store, f'{project.name}-practice', start, runs, args.copies, project.danger, project.failure,
                               project.mirror, begin, args.at_once, tell)
@@ -122,8 +123,8 @@ def do_hunt(args, project, store):
                 nonlocal odds, passed
                 passed += 1
                 odds *= round_.reached / round_.copies
-                bar = ('failed' if round_.bar is None else
-                       f'{project.danger} {round_.bar:g}' if isinstance(project.danger, str) else f'risk {one_in(math.exp(round_.bar))}')
+                bar = ('failed' if round_.bar is None else f'{project.danger} {round_.bar:g}' if isinstance(project.danger, str) else
+                       f'risk {one_in(math.exp(round_.bar))}')
                 say(args, f'{name}  round {passed:2}  {bar:>18}  {round_.reached:4} of {round_.copies}  {one_in(odds)}')
             result = hunt(world, store, name, bars, copies, args.at_once, tell)
             took = time.perf_counter() - begun
@@ -160,9 +161,9 @@ def do_show(args, project, store):
         print(f"{r.hunt:16} {one_in(r.odds):>18}   {len(r.rounds):2} rounds, {said['seconds'] / 60:5.1f} minutes")
     print(f"{project.name}: {one_in(mean)}" + (f', give or take {100 * off / mean:.0f}%' if 0 < off < math.inf else '')
           + (f'. Exactly it is {project.exact}.' if project.exact else ''))
-    failed = [run for r, _ in found for run in store.runs(r.hunt) if run.end == 'failed' and run.rows]
+    failed = next((run for r, _ in found for run in store.runs(r.hunt) if run.end == 'failed' and run.rows), None)
     if failed:
-        print(f'{len(failed)} runs failed. To have one of them again: nearmiss replay {project.folder} {failed[0].name}'
+        print(f'To have a failure again: nearmiss replay {project.folder} {failed.name}'
               + (f' --runs {args.runs}' if args.runs != Path('runs') else ''))
 
 
