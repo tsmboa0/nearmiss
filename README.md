@@ -10,6 +10,8 @@ A drone flies down a street in gusty wind. Its autopilot is [PX4](https://px4.io
 
 The crash led to a weakness in PX4 itself: when the wind asks for more than the drone can give, PX4 spends part of its strength on staying on schedule while it is being blown into the wall. It does the same when it flies all by itself, and crashes just as often. [Ten lines](projects/drone-fixed/px4.patch) change that, and make the crash **more than four times** as rare.
 
+You can [have the crash again in your browser](#try-it), with nothing to install.
+
 ## How it works
 
 Waiting for a rare crash takes forever, but on the way to every crash there is a near miss, and near misses are not rare. So Nearmiss never waits for a crash. It waits for a near miss, and copies it.
@@ -67,7 +69,7 @@ The queue's number could still be right by chance. But a copy's luck comes from 
 
 The odds are right on average whatever Nearmiss believes about danger, because of three rules. The bars that a run has to reach are fixed before the hunt begins. Every near miss is copied equally often. And a crash counts as having reached every bar. A poor idea of danger only makes the answer less exact. We had the drone's odds three times, each time with another idea of danger: 1 in 184,121 (100 hunts), 1 in 184,712 (20) and 1 in 183,529 (40).
 
-You can have hunts of your own without installing anything: fork this repository, open **Actions** and switch them on, choose **hunt**, and press **Run workflow**. GitHub's machines each install a virtax of their own, hunt, and put the odds on the summary page. The hunts on this page were done that way, [these for the drone](https://github.com/tsmboa0/nearmiss/actions/runs/53140590482) and [these for the queue](https://github.com/tsmboa0/nearmiss/actions/runs/53130121289).
+You can have hunts of your own [in your browser](#try-it). The hunts on this page were done that way, on GitHub's machines, [these for the drone](https://github.com/tsmboa0/nearmiss/actions/runs/53140590482) and [these for the queue](https://github.com/tsmboa0/nearmiss/actions/runs/53130121289).
 
 ## How it learns what danger is
 
@@ -142,7 +144,12 @@ In the first row, the drone gets its path from a program outside PX4, which is P
 
 ## Try it
 
-You need a Linux server that virtax can run on: Ubuntu 26.04 on x86-64 with `/dev/kvm`, and Docker to build in. [`setup/virtax.sh`](setup/virtax.sh) installs virtax as a cluster of this one server.
+**In your browser, with nothing to install.** Fork this repository, open **Actions** in your fork and switch them on. Choose one of these two, and press **Run workflow**. GitHub's machines install a virtax of their own for it, and what comes out is on the run's summary page.
+
+- **replay** has one of our crashes again, in a fresh virtual machine, and then gives the same gusts to the drone with the fix. It takes ten minutes, nearly all of them for building PX4 and installing virtax ([a finished one](https://github.com/tsmboa0/nearmiss/actions/runs/53268653748)).
+- **hunt** finds crashes, and how often they happen. Choose `drone`, or `queue`, the one with a known answer. Ten hunts take about a quarter of an hour.
+
+**On a server of your own.** It has to be one that virtax can run on: Ubuntu 26.04 on x86-64 with `/dev/kvm`, and Docker to build in. [`setup/virtax.sh`](setup/virtax.sh) installs virtax as a cluster of this one server.
 
 ```
 setup/virtax.sh && . ~/virtax/env.sh
