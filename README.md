@@ -2,7 +2,9 @@
 
 **Finds the failure that happens once in a million runs, says how often it happens, and lets you have it again.**
 
-![A drone drifts towards a wall, time stops, and 24 numbered copies of it appear in mid-air. They fly on, the one closest to the wall is copied again, and so on, until one of them crashes](docs/copies.webp)
+**[▶ Watch the film (2:25)](https://youtu.be/A1PuWqJDOcg)**
+
+[![A drone drifts towards a wall, time stops, and 24 numbered copies of it appear in mid-air. They fly on, the one closest to the wall is copied again, and so on, until one of them crashes](docs/copies.webp)](https://youtu.be/A1PuWqJDOcg)
 
 *The drone is in trouble, so time stops. Every numbered copy is a virtual machine of its own, in the middle of the same flight, and each of them goes on in other wind. The ones that come closest to the wall are copied again, until one crashes. (The copies start at the same place. They are drawn beside each other, so that all of them can be seen.)*
 
