@@ -43,7 +43,7 @@ One hunt for the drone takes 14 minutes on one server with 8 processors, with 16
 | The agent in it gets its orders and its luck, lets go, and reports | `inside.tunnel` | 991 | 6.7 s, flight included |
 | The machine goes, and its disk with it | `machine.stop`, `machine.remove` | 991 | 0.6 s |
 
-All of it goes through virtax's Python library. Nothing in virtax was changed, and nothing in the copies is asked to restart. For the numbers on this page, 683,000 virtual machines were copied out of running ones.
+All of it goes through virtax's Python library. Nothing in virtax was changed, and nothing in the copies is asked to restart. For the numbers on this page, 813,000 virtual machines were copied out of running ones.
 
 One thing for its makers. When the storage pool is down to its reserve, a snapshot waits for room, for as long as it takes. Nothing on the snapshot says so, and it has neither failed nor is it ready; the reason stands in the machine's `waiting`. So Nearmiss gives up after five minutes, looks there, and passes the reason on. Two other things that had cost us a night, waits without a time limit and calls that were cut off while a machine was busy, are gone since virtax 0.1.30.
 
@@ -52,14 +52,14 @@ One thing for its makers. When the storage pool is down to its reserve, a snapsh
 An answer like "1 in two million" is easy to get wrong, and nobody can check it by counting. So there are two more projects, whose answer can be had in another way.
 
 - [`projects/queue`](projects/queue) is a queue that grows to 21 before it is empty. Mathematics knows how often that happens (it is the gambler's ruin).
-- [`projects/drone-narrow`](projects/drone-narrow) is the same drone, but the walls are half as far away. So it crashes often enough to count, by flying 80,000 times.
+- [`projects/drone-narrow`](projects/drone-narrow) is the same drone, but the walls are half as far away. So it crashes often enough to count, by flying 160,000 times.
 
 Both go through the same engine as the drone, with a virtual machine for every copy:
 
 | | the answer | what the hunts say |
 |---|---|---|
 | the queue | 1 in 2,097,151 | 1 in 2,096,496, give or take 7% (100 hunts) |
-| the drone between closer walls | 1 in 340, give or take 7% | 1 in 386, give or take 7% (50 hunts) |
+| the drone between closer walls | 1 in 352, give or take 5% | 1 in 359, give or take 4% (150 hunts) |
 
 ![A hundred hunts for the queue, and for each of the four drones. Every hunt is a dot, and a line shows their average](docs/hunts.svg)
 
