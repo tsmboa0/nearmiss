@@ -2,9 +2,9 @@
 
 **Finds the failure that happens once in a million runs, says how often it happens, and lets you have it again.**
 
-![A drone drifts towards a wall, time stops, and 24 numbered copies of it appear in mid-air. They fly on, and the one closest to the wall is copied again](docs/copies.webp)
+![A drone drifts towards a wall, time stops, and 24 numbered copies of it appear in mid-air. They fly on, the one closest to the wall is copied again, and so on, until one of them crashes](docs/copies.webp)
 
-*The drone is in trouble, so time stops. Every numbered copy is a virtual machine of its own, in the middle of the same flight, and each of them goes on in other wind. The ones that come closest to the wall are copied again.*
+*The drone is in trouble, so time stops. Every numbered copy is a virtual machine of its own, in the middle of the same flight, and each of them goes on in other wind. The ones that come closest to the wall are copied again, until one crashes. (The copies start at the same place. They are drawn beside each other, so that all of them can be seen.)*
 
 A drone flies down a street in gusty wind. Its autopilot is [PX4](https://px4.io), which flies real drones. In 200 test flights it never comes near a wall. Nearmiss found a crash anyway, in 14 minutes on one server, and how rare it is: **1 in 184,000** flights. To see it by flying, you would have to fly for four months, day and night.
 
@@ -41,17 +41,23 @@ One hunt for the drone takes 14 minutes on one server with 8 processors, with 16
 | The agent in it gets its orders and its luck, lets go, and reports | `inside.tunnel` | 991 | 6.7 s, flight included |
 | The machine goes, and its disk with it | `machine.stop`, `machine.remove` | 991 | 0.6 s |
 
-All of it goes through virtax's Python library. Nothing in virtax was changed, and nothing in the copies is asked to restart. For the numbers on this page, 578,000 virtual machines were copied out of running ones.
+All of it goes through virtax's Python library. Nothing in virtax was changed, and nothing in the copies is asked to restart. For the numbers on this page, 683,000 virtual machines were copied out of running ones.
 
 One thing for its makers. When the storage pool is down to its reserve, a snapshot waits for room, for as long as it takes. Nothing on the snapshot says so, and it has neither failed nor is it ready; the reason stands in the machine's `waiting`. So Nearmiss gives up after five minutes, looks there, and passes the reason on. Two other things that had cost us a night, waits without a time limit and calls that were cut off while a machine was busy, are gone since virtax 0.1.30.
 
 ## Is the number right?
 
-An answer like "1 in two million" is easy to get wrong, and nobody can check it by counting. So there is another project whose answer is known: [`projects/queue`](projects/queue) is a queue that grows to 21 before it is empty. Mathematics knows how often that happens (it is the gambler's ruin). It goes through the same engine as the drone, with a virtual machine for every copy:
+An answer like "1 in two million" is easy to get wrong, and nobody can check it by counting. So there are two more projects, whose answer can be had in another way.
+
+- [`projects/queue`](projects/queue) is a queue that grows to 21 before it is empty. Mathematics knows how often that happens (it is the gambler's ruin).
+- [`projects/drone-narrow`](projects/drone-narrow) is the same drone, but the walls are half as far away. So it crashes often enough to count, by flying 80,000 times.
+
+Both go through the same engine as the drone, with a virtual machine for every copy:
 
 | | the answer | what the hunts say |
 |---|---|---|
 | the queue | 1 in 2,097,151 | 1 in 2,096,496, give or take 7% (100 hunts) |
+| the drone between closer walls | 1 in 340, give or take 7% | 1 in 386, give or take 7% (50 hunts) |
 
 ![A hundred hunts for the queue, and for each of the four drones. Every hunt is a dot, and a line shows their average](docs/hunts.svg)
 
@@ -130,7 +136,7 @@ The fix gives the push across the path first, and what is left goes to the speed
 
 To be sure that it is the fix and nothing else, we also built PX4 without it, in the same way. That one flies exactly like the official one. PX4's own tests of this controller pass with the fix, and so do [three new ones](projects/drone-fixed/px4-tests.patch), of which the first fails without it.
 
-PX4's development version has the same code (looked at on 1 January 2027).
+PX4's development version has the same code (looked at on 2 January 2027). There, the fix is [a branch of our copy of PX4](https://github.com/tsmboa0/PX4-Autopilot/tree/fix-tilt-limit-priority), and the same tests pass.
 
 In the first row, the drone gets its path from a program outside PX4, which is PX4's offboard mode, and the schedule of that program doesn't wait for the drone. In the second, PX4 is told once where to go, and the path, the speed and the schedule are its own ([`projects/drone-auto`](projects/drone-auto)). It even [holds its schedule back](https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/motion_planning/PositionSmoothing.cpp) while the drone is off it. But the crash is the same one, and just as common.
 
