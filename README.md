@@ -200,6 +200,17 @@ All the code here was written for the [virtax holiday hackathon](https://virtax.
 - It has only run on clusters of a single server so far.
 - Nothing here has been tried on a real drone.
 
+## What comes next
+
+Wind is only one reason why drones crash. Of [152 accidents and incidents with civil drones](https://www.mdpi.com/2226-4310/3/3/22), 64% involved a problem with the equipment, and just under a third a lost radio link. Nearmiss itself knows nothing about wind. It needs [one place where chance comes in](#hunt-your-own-system), and numbers that say how close a failure is. So these are next, in this order:
+
+1. **GPS errors.** Between tall buildings the signal bounces off the walls, and the drone believes that it is a few metres from where it really is. The street, the walls and the autopilot stay as they are. Only the luck now goes into the GPS, and no longer into the wind.
+2. **The radio link, the other sensors, the battery.** Orders that come late or not at all, a compass next to steel, a battery that is emptier than it says. PX4 has [commands that make its own parts fail](https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/docs/en/debug/failure_injection.md), for tests like these.
+3. **Parts that break without a warning,** such as a propeller that loses a piece. Nothing gets worse before that, so there is no near miss to copy. Here the luck picks the moment and the part, and the hunt is for the flights that the autopilot can't save.
+4. **Several at once.** A gust, a GPS that is two metres off and a weak battery may each be harmless, and deadly together. There are too many combinations to try them one by one, so this is where we expect the most from copying near misses.
+
+The odds will be as good as what goes in. How far off a GPS is between buildings, and how often, has to come from real flights, and PX4's users have [made many of theirs public](https://logs.px4.io).
+
 ## The code
 
 | | |
