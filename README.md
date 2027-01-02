@@ -140,7 +140,7 @@ The fix gives the push across the path first, and what is left goes to the speed
 
 To be sure that it is the fix and nothing else, we also built PX4 without it, in the same way. That one flies exactly like the official one. PX4's own tests of this controller pass with the fix, and so do [three new ones](projects/drone-fixed/px4-tests.patch), of which the first fails without it.
 
-PX4's development version has the same code (looked at on 2 January 2027). There, the fix is [a branch of our copy of PX4](https://github.com/tsmboa0/PX4-Autopilot/tree/fix-tilt-limit-priority), and the same tests pass.
+PX4's development version has the same code. Since 2 January 2027 the fix is open there as [pull request #30757](https://github.com/PX4/PX4-Autopilot/pull/30757), and the same tests pass.
 
 In the first row, the drone gets its path from a program outside PX4, which is PX4's offboard mode, and the schedule of that program doesn't wait for the drone. In the second, PX4 is told once where to go, and the path, the speed and the schedule are its own ([`projects/drone-auto`](projects/drone-auto)). It even [holds its schedule back](https://github.com/PX4/PX4-Autopilot/blob/v1.18.0/src/lib/motion_planning/PositionSmoothing.cpp) while the drone is off it. But the crash is the same one, and just as common.
 
