@@ -1,5 +1,5 @@
 diff --git a/src/modules/mc_pos_control/PositionControl/PositionControl.cpp b/src/modules/mc_pos_control/PositionControl/PositionControl.cpp
-index 30e35f3..b49a572 100644
+index 30e35f3..6075e7b 100644
 --- a/src/modules/mc_pos_control/PositionControl/PositionControl.cpp
 +++ b/src/modules/mc_pos_control/PositionControl/PositionControl.cpp
 @@ -103,6 +103,7 @@ void PositionControl::setInputSetpoint(const trajectory_setpoint_s &setpoint)
@@ -20,7 +20,7 @@ index 30e35f3..b49a572 100644
 +	Vector2f acc_sp_xy(_acc_sp);
 +	const float acc_max_xy = -z_specific_force * tanf(_lim_tilt);
 +
-+	if (acc_sp_xy.norm() > acc_max_xy && _vel_travel.isAllFinite()) {
++	if (acc_max_xy > 0.f && acc_sp_xy.norm() > acc_max_xy && _vel_travel.isAllFinite()) {
 +		// Below 1 m/s the direction of travel means less and less, and gets less and less of a say.
 +		const Vector2f direction = _vel_travel / math::max(_vel_travel.norm(), 1.f);
 +		const Vector2f acc_along = direction * direction.dot(acc_sp_xy);

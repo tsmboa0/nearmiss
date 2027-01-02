@@ -128,7 +128,7 @@ The fix gives the push across the path first, and what is left goes to the speed
 | 200 ordinary flights: how far they get off the path | 2.8 m as a rule, 4.6 m at most | 2.7 m as a rule, 4.4 m at most |
 | how long they take | 60.1 s | 60.4 s |
 
-To be sure that it is the fix and nothing else, we also built PX4 without it, in the same way. That one flies exactly like the official one. PX4's own tests of this controller pass with the fix, and so do [two new ones](projects/drone-fixed/px4-tests.patch), of which the first fails without it.
+To be sure that it is the fix and nothing else, we also built PX4 without it, in the same way. That one flies exactly like the official one. PX4's own tests of this controller pass with the fix, and so do [three new ones](projects/drone-fixed/px4-tests.patch), of which the first fails without it.
 
 PX4's development version has the same code (looked at on 1 January 2027).
 

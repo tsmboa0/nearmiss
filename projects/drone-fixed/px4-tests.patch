@@ -1,5 +1,5 @@
 diff --git a/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp b/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp
-index dde441c..4a0921c 100644
+index dde441c..aafcd86 100644
 --- a/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp
 +++ b/src/modules/mc_pos_control/PositionControl/PositionControlTest.cpp
 @@ -32,6 +32,7 @@
@@ -10,7 +10,7 @@ index dde441c..4a0921c 100644
  #include <PositionControl.hpp>
  #include <px4_defines.h>
  
-@@ -148,6 +149,38 @@ TEST_F(PositionControlBasicTest, TiltLimit)
+@@ -148,6 +149,54 @@ TEST_F(PositionControlBasicTest, TiltLimit)
  	_position_control.setTiltLimit(1.f);  // restore original
  }
  
@@ -44,6 +44,22 @@ index dde441c..4a0921c 100644
 +	const Vector3f body_z = Quatf(_attitude.q_d).dcm_z();
 +	EXPECT_NEAR(acosf(body_z(2)), M_PI_4_F, 1e-3f);
 +	EXPECT_NEAR(body_z(0) / body_z(1), 9.f / 8.f, 1e-3f);
++}
++
++TEST_F(PositionControlBasicTest, TiltLimitWithoutRoom)
++{
++	// GIVEN: the same tilt limit, and a controller that reckons with the vertical acceleration
++	_position_control.setTiltLimit(M_PI_4_F);
++	_position_control.decoupleHorizontalAndVecticalAcceleration(false);
++
++	// WHEN: a vehicle that travels north has to go down faster than it can fall, which leaves no room for any horizontal acceleration
++	Vector3f(1.f, 0.f, 0.f).copyTo(_input_setpoint.velocity);
++	Vector3f(0.f, 8.f, 2.f * CONSTANTS_ONE_G).copyTo(_input_setpoint.acceleration);
++	EXPECT_TRUE(runController());
++
++	// THEN: it still leans to the side that it has to go to
++	const Vector3f body_z = Quatf(_attitude.q_d).dcm_z();
++	EXPECT_LT(body_z(1), 0.f);
 +}
 +
  TEST_F(PositionControlBasicTest, VelocityLimit)
