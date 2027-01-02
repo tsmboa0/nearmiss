@@ -8,7 +8,7 @@
 
 A drone flies down a street in gusty wind. Its autopilot is [PX4](https://px4.io), which flies real drones. In 200 test flights it never comes near a wall. Nearmiss found a crash anyway, in 14 minutes on one server, and how rare it is: **1 in 184,000** flights. To see it by flying, you would have to fly for four months, day and night.
 
-The crash led to a weakness in PX4 itself: when the wind asks for more than the drone can give, PX4 spends part of its strength on staying on schedule while it is being blown into the wall. It does the same when it flies all by itself, and crashes just as often. [Ten lines](projects/drone-fixed/px4.patch) change that, and make the crash **«TIMES» times** as rare.
+The crash led to a weakness in PX4 itself: when the wind asks for more than the drone can give, PX4 spends part of its strength on staying on schedule while it is being blown into the wall. It does the same when it flies all by itself, and crashes just as often. [Ten lines](projects/drone-fixed/px4.patch) change that, and make the crash **more than four times** as rare.
 
 ## How it works
 
@@ -41,23 +41,17 @@ One hunt for the drone takes 14 minutes on one server with 8 processors, with 16
 | The agent in it gets its orders and its luck, lets go, and reports | `inside.tunnel` | 991 | 6.7 s, flight included |
 | The machine goes, and its disk with it | `machine.stop`, `machine.remove` | 991 | 0.6 s |
 
-All of it goes through virtax's Python library. Nothing in virtax was changed, and nothing in the copies is asked to restart. For the numbers on this page, «MACHINES» virtual machines were copied out of running ones.
+All of it goes through virtax's Python library. Nothing in virtax was changed, and nothing in the copies is asked to restart. For the numbers on this page, 578,000 virtual machines were copied out of running ones.
 
 One thing for its makers. When the storage pool is down to its reserve, a snapshot waits for room, for as long as it takes. Nothing on the snapshot says so, and it has neither failed nor is it ready; the reason stands in the machine's `waiting`. So Nearmiss gives up after five minutes, looks there, and passes the reason on. Two other things that had cost us a night, waits without a time limit and calls that were cut off while a machine was busy, are gone since virtax 0.1.30.
 
 ## Is the number right?
 
-An answer like "1 in two million" is easy to get wrong, and nobody can check it by counting. So there are two more projects, whose answer can be had in another way.
-
-- [`projects/queue`](projects/queue) is a queue that grows to 21 before it is empty. Mathematics knows how often that happens (it is the gambler's ruin).
-- [`projects/drone-narrow`](projects/drone-narrow) is the same drone, but the walls are half as far away. So it crashes often enough to count, by flying 20,000 times.
-
-Both go through the same engine as the drone, with a virtual machine for every copy:
+An answer like "1 in two million" is easy to get wrong, and nobody can check it by counting. So there is another project whose answer is known: [`projects/queue`](projects/queue) is a queue that grows to 21 before it is empty. Mathematics knows how often that happens (it is the gambler's ruin). It goes through the same engine as the drone, with a virtual machine for every copy:
 
 | | the answer | what the hunts say |
 |---|---|---|
 | the queue | 1 in 2,097,151 | 1 in 2,096,496, give or take 7% (100 hunts) |
-| the drone between closer walls | 1 in «COUNT», give or take «COUNTOFF»% | 1 in «NARROW», give or take «NARROWOFF»% (50 hunts) |
 
 ![A hundred hunts for the queue, and for each of the four drones. Every hunt is a dot, and a line shows their average](docs/hunts.svg)
 
@@ -128,8 +122,8 @@ The fix gives the push across the path first, and what is left goes to the speed
 
 | | PX4 1.18.0 | with the fix |
 |---|---|---|
-| a program steers the drone: chance of a crash (100 hunts each) | **1 in 184,121**, give or take 10% | **1 in «FIXED»**, give or take «FIXEDOFF»% |
-| PX4 flies by itself: chance of a crash (100 hunts each) | **1 in 193,229**, give or take 12% | **1 in «AUTOFIXED»**, give or take «AUTOFIXEDOFF»% |
+| a program steers the drone: chance of a crash (100 hunts each) | **1 in 184,121**, give or take 10% | **1 in 860,325**, give or take 13% |
+| PX4 flies by itself: chance of a crash (100 hunts each) | **1 in 193,229**, give or take 12% | **1 in 871,214**, give or take 13% |
 | the 76 crashes of one hunt, flown again in the same gusts | 76 crash, the same to the last digit | 9 crash |
 | 200 ordinary flights: how far they get off the path | 2.8 m as a rule, 4.6 m at most | 2.7 m as a rule, 4.4 m at most |
 | how long they take | 60.1 s | 60.4 s |
